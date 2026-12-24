@@ -4,227 +4,146 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Flashcard table</title>
-<meta name="claude:search" content="A mobile flashcard table with three columns. Tap a question to show its answer, tap the red circle if you don’t know it or the green circle if you do. Marks are counted and weak questions can be filtered.">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&amp;display=swap" rel="stylesheet">
-<style id="css">
-:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#17213a;--muted:#5d6780;--line:#d9dfea;--red:#d92d45;--green:#13875a;--redbg:#fdecef;--greenbg:#e6f5ee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+<style>
+:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#17213a;--muted:#5d6780;--line:#d9dfea;--red:#d92d45;--green:#13875a;--redbg:#fdecef;--greenbg:#e6f5ee;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Hind Siliguri',system-ui,sans-serif;font-size:17px;line-height:1.5}
 main{max-width:560px;margin:auto;padding:16px 10px 32px}
-h1{font-size:22px;margin:0 0 4px}
-.score{color:var(--muted);margin:0 0 12px}
-.bar{display:flex;gap:8px;margin-bottom:12px}
-.bar button{font:inherit;font-size:15px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
-.bar button[aria-pressed="true"]{border-color:var(--red);background:var(--redbg)}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:22px;margin:0}
+p{color:var(--muted);margin:8px 0 12px}
+p:empty{display:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.bar button,#refresh{font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+#only[aria-pressed="true"]{border-color:var(--red);background:var(--redbg)}
+#topics button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .row{display:grid;grid-template-columns:52px 1fr 52px;background:var(--card);border:1px solid var(--line);border-bottom:0}
 .row:last-child{border-bottom:1px solid var(--line)}
 .row.no{background:var(--redbg)}.row.yes{background:var(--greenbg)}
-.mark,.q{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.mark,.q{background:none;border:0}
 .mark{display:grid;place-items:center;padding:0}
 .mark span{width:28px;height:28px;border-radius:50%;border:3px solid var(--c)}
 .mark[aria-pressed="true"] span{background:var(--c)}
-.q{text-align:left;padding:12px 10px;border-inline:1px solid var(--line);min-width:0;overflow-wrap:anywhere}
+.q{text-align:left;padding:12px 10px;border-inline:1px solid var(--line);min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}
 .q b{font-weight:600;display:block}
-.q b,.a{white-space:pre-wrap}
-details{margin-bottom:12px}
-summary{cursor:pointer;width:max-content;list-style:none;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
-summary::-webkit-details-marker{display:none}
-details[open] summary{border-color:var(--green);background:var(--greenbg)}
-textarea{width:100%;height:130px;margin:8px 0;font:inherit;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
-details .bar{margin:0}
-#msg{margin:8px 0 0;color:var(--muted);white-space:pre-line;max-height:240px;overflow:auto}
-table{width:100%;border-collapse:collapse;table-layout:fixed;color:var(--ink);font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
-th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-th{background:var(--ink);color:var(--card)}
-td+td{background:var(--greenbg)}
-#msg{white-space:normal}
 .a{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed var(--muted);color:var(--muted)}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
-#plus{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:var(--card);font-size:28px;line-height:1;cursor:pointer}
-#panel{margin-bottom:12px}
-#name{width:100%;margin-top:8px;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
-#topics{flex-wrap:wrap}
-#topics button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<template id="ui">
 <main>
-<header><h1>Flashcard</h1><button id="plus" aria-label="প্রশ্ন যোগ করুন" aria-expanded="false">+</button></header>
-<div id="panel" hidden="">
-<input id="name" placeholder="নতুন topic এর নাম (খালি রাখলে এই topic এ যোগ হবে)" aria-label="নতুন topic এর নাম">
-<textarea id="paste" aria-label="Google Sheet থেকে paste করুন" placeholder="Google Sheet থেকে ২টা column (প্রশ্ন, উত্তর) copy করে এখানে paste করুন"></textarea>
-<div class="bar"><button id="add">যোগ করুন</button><button id="replace">এই topic বদলে দিন</button></div>
+<header><h1>Flashcard</h1><button id="refresh">Refresh</button></header>
 <p id="msg" aria-live="polite"></p>
-</div>
 <div class="bar" id="topics"></div>
-<p class="score" id="score" aria-live="polite"></p>
-<div class="bar">
-<button id="only" aria-pressed="false">শুধু লাল গুলো</button>
-<button id="reset">নতুন করে শুরু</button>
-<button id="del" aria-pressed="false">মুছুন</button>
-</div>
-
-<button id="keep" hidden="">এই device এর প্রশ্ন card এ স্থায়ী করুন</button>
+<p id="score" aria-live="polite"></p>
+<div class="bar"><button id="only" aria-pressed="false">শুধু লাল গুলো</button><button id="reset">নতুন করে শুরু</button></div>
 <div id="list"></div>
 </main>
-</template>
-<script type="application/json" id="data">[{"name":"Topic 1","cards":[["যা কষ্টে লাভ করা যায়","দুর্লভ"],["যা অধ্যয়ন করা হয়েছে","অধীত"],["যা জলে চরে","জলচর"],["যা স্থলে চরে","স্থলচর"]]},{"name":"BANGLA","cards":[["যা জলে চরে","জলচর"],["যা স্থলে চরে","স্থলচর"]]},{"name":"ENGLISH","cards":[["যা কষ্টে লাভ করা যায়","দুর্লভ"],["যা অধ্যয়ন করা হয়েছে","অধীত"],["যা জলে চরে","জলচর"],["যা স্থলে চরে","স্থলচর"]]}]</script>
-<script id="app">
-document.body.prepend(document.getElementById('ui').content.cloneNode(true));
-let topics=JSON.parse(document.getElementById('data').textContent);
-if(Array.isArray(topics[0]))topics=[{name:'Topic 1',cards:topics}];
-let cur=0;
-try{cur=+localStorage.getItem('flashcard-topic')||0}catch(e){}
-let cards=[];
-const KEY='flashcard-marks';
-let marks={},only=false;
-try{marks=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-const list=document.getElementById('list');
-function save(){try{localStorage.setItem(KEY,JSON.stringify(marks))}catch(e){}}
-function update(){
-  let y=0,n=0;
-  [...list.children].forEach((r,i)=>{
-    const m=marks[cards[i][0]];
-    y+=m==='yes';n+=m==='no';
-    r.className='row '+(m||'');
-    r.hidden=only&&m!=='no';
-    r.style.display=r.hidden?'none':'';
-    r.children[0].setAttribute('aria-pressed',m==='no');
-    r.children[2].setAttribute('aria-pressed',m==='yes');
-  });
-  document.getElementById('score').textContent=`পারি: ${y}, পারি না: ${n}, মোট: ${cards.length}`+(only&&!n?'। কোনো লাল প্রশ্ন নেই।':'');
-}
-let deleting=false,removed=0;
-document.getElementById('del').onclick=e=>{deleting=!deleting;e.target.setAttribute('aria-pressed',deleting);e.target.textContent=deleting?'মোছা শেষ':'মুছুন';render();if(!deleting&&removed){store(removed+'টা প্রশ্ন মুছে ফেলা হয়েছে।');removed=0}};
-function mark(q,v){marks[q]=marks[q]===v?'':v;save();update()}
-function choose(i){cur=i;try{localStorage.setItem('flashcard-topic',i)}catch(e){}render()}
-function render(){
-  if(!topics[cur])cur=0;
-  cards=topics[cur].cards;
-  const bar=document.getElementById('topics');bar.innerHTML='';
-  topics.forEach((t,i)=>{
-    const b=document.createElement('button');
-    b.textContent=t.name;b.setAttribute('aria-pressed',i===cur);b.onclick=()=>choose(i);
-    bar.appendChild(b);
-  });
-  list.innerHTML='';cards.forEach(([q,a],i)=>{
-  const row=document.createElement('div');
-  const circle=(v,c,label)=>{
-    const b=document.createElement('button');
-    b.className='mark';b.style.setProperty('--c',`var(--${c})`);
-    b.setAttribute('aria-label',label);
-    b.appendChild(document.createElement('span'));
-    b.onclick=()=>mark(q,v);
-    return b;
-  };
-  const mid=document.createElement('button');
-  mid.className='q';mid.setAttribute('aria-expanded','false');
-  const t=document.createElement('b');t.textContent=`${i+1}. ${q}`;
-  const ans=document.createElement('span');ans.className='a';ans.textContent=a;ans.style.display='none';
-  mid.append(t,ans);
-  mid.onclick=()=>{
-    if(deleting){
-      if(!mid.dataset.sure){mid.dataset.sure=1;t.textContent='আবার চাপলে মুছে যাবে: '+q;return}
-      cards.splice(i,1);removed++;render();return;
-    }
-    const open=ans.style.display==='none';
-    ans.style.display=open?'block':'none';
-    mid.setAttribute('aria-expanded',open);
-  };
-  row.append(circle('no','red','পারি না'),mid,circle('yes','green','পারি'));
-  list.appendChild(row);
-});update()}
-const CARDS='flashcard-cards';
-try{const s=JSON.parse(localStorage.getItem(CARDS));if(Array.isArray(s)&&s.length){if(Array.isArray(s[0]))topics[0].cards=s;else topics=s;document.getElementById('keep').hidden=false}}catch(e){}
-function parse(text){
+<script>
+// নিচের PASTE_LINK_HERE মুছে আপনার CSV link বসান (quote ' ' রেখে দিন)
+const SHEET_LINK='https://docs.google.com/spreadsheets/d/e/2PACX-1vSbE14Wcj9FZuas20FwFOfIDUYGn5Ns7SMCst78oqMkp1e9tceEIZvyPSIQQ0fyCFSGfbu-C1n9KeeX/pub?gid=0&single=true&output=csv';
+
+const $=id=>document.getElementById(id);
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let topics=read('flashcard-sheet',[]),marks=read('flashcard-marks',{}),cur=read('flashcard-topic',0),only=false,cards=[];
+
+function parseCSV(text){
   const rows=[];let row=[],cell='',quoted=false;
-  text=text.replace(/\r/g,'');
+  text=text.replace(/^\uFEFF/,'').replace(/\r/g,'');
   for(let i=0;i<text.length;i++){
     const c=text[i];
     if(quoted){
       if(c!=='"')cell+=c;
       else if(text[i+1]==='"'){cell+='"';i++}
       else quoted=false;
-    }else if(c==='"'&&cell===''&&/"(\t|\n|$)/.test(text.slice(i+1)))quoted=true;
-    else if(c==='\t'){row.push(cell);cell=''}
+    }else if(c==='"')quoted=true;
+    else if(c===','){row.push(cell);cell=''}
     else if(c==='\n'){row.push(cell);rows.push(row);row=[];cell=''}
     else cell+=c;
   }
   row.push(cell);rows.push(row);
-  let out=rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(x=>x));
-  if(out.length&&/^(question|প্রশ্ন|sl|serial|ক্রমিক)/i.test(out[0][0]))out=out.slice(1);
-  if(out.length&&out.every(r=>r.length>2&&/^[0-9০-৯]+[.)।]?$/.test(r[0])))out=out.map(r=>r.slice(1));
-  if(out.length&&out.every(r=>r.length===1)){
-    const pairs=[];let q='';
-    out.forEach(([line])=>{
-      const m=!q&&line.match(/^(.+?[?？])\s*(.+)$/);
-      if(m)pairs.push([m[1],m[2]]);
-      else if(q){pairs.push([q,line]);q=''}
-      else q=line;
-    });
-    return pairs;
-  }
-  return out.filter(r=>r[0]&&r[1]).map(r=>[r[0],r[1]]);
+  return rows.map(r=>r.map(x=>x.trim()));
 }
-const page=window.claude&&window.claude.use?window.claude.use('artifact'):Promise.resolve(null);
-function build(){
-  const head=[...document.querySelectorAll('meta[charset],meta[name="viewport"],title,meta[name="claude:search"],link[href*="fonts.googleapis"]')].map(e=>e.outerHTML).join('\n');
-  const json=JSON.stringify(topics).replace(/</g,'\\u003c');
-  return '<!doctype html>\n<html lang="bn">\n<head>\n'+head+'\n<style id="css">'+document.getElementById('css').textContent+'</style>\n</head>\n<body>\n<template id="ui">'+document.getElementById('ui').innerHTML+'</template>\n<script type="application/json" id="data">'+json+'<\/script>\n<script id="app">'+document.getElementById('app').textContent+'<\/script>\n</body>\n</html>';
-}
-async function store(note){
-  const msg=document.getElementById('msg'),keep=document.getElementById('keep');
-  openPanel(true);
-  msg.textContent=note+' Save হচ্ছে...';
-  let local=true;
-  try{localStorage.setItem(CARDS,JSON.stringify(topics))}catch(e){local=false}
-  try{
-    const artifact=await page;
-    if(!artifact)throw new Error('unavailable');
-    await artifact.publish(build());
-    try{localStorage.removeItem(CARDS)}catch(e){}
-    keep.hidden=true;
-    msg.textContent=note+' Card এ save হয়েছে।';
-  }catch(e){
-    keep.hidden=false;
-    msg.textContent=note+' Card এ save হয়নি'+(local?', শুধু এই device এ আছে।':'।')+' Page টা reload করে আবার চেষ্টা করুন।';
-  }
-}
-function load(replace){
-  const box=document.getElementById('paste'),msg=document.getElementById('msg');
-  const found=parse(box.value);
-  if(!found.length){msg.textContent='কোনো প্রশ্ন পাওয়া যায়নি। Sheet থেকে প্রশ্ন আর উত্তর দুইটা column একসাথে copy করুন।';return}
-  const input=document.getElementById('name'),name=input.value.trim();
-  let i=name?topics.findIndex(t=>t.name===name):cur;
-  if(i<0)i=topics.push({name,cards:[]})-1;
-  topics[i].cards=replace?found:topics[i].cards.concat(found);
-  box.value='';input.value='';choose(i);
-  store(found.length+'টা প্রশ্ন বসানো হয়েছে।');
-}
-function openPanel(o){document.getElementById('panel').hidden=!o;document.getElementById('plus').setAttribute('aria-expanded',o)}
-document.getElementById('plus').onclick=()=>openPanel(document.getElementById('panel').hidden);
-document.getElementById('keep').onclick=()=>store('');
-document.getElementById('paste').oninput=e=>{
-  const found=parse(e.target.value);
-  const msg=document.getElementById('msg');
-  msg.textContent='';
-  if(!found.length)return;
-  const table=document.createElement('table');
-  [['প্রশ্ন','উত্তর'],...found].forEach((pair,i)=>{
-    const tr=table.insertRow();
-    pair.forEach(x=>{const c=document.createElement(i?'td':'th');c.textContent=x;tr.appendChild(c)});
+function toTopics(rows){
+  const out=[];let last='Topic 1';
+  rows.forEach(([t,q,a],i)=>{
+    if(i===0&&/^(topic|টপিক)/i.test(t))return;
+    if(t)last=t;
+    if(!q||!a)return;
+    let topic=out.find(x=>x.name===last);
+    if(!topic)out.push(topic={name:last,cards:[]});
+    topic.cards.push([q,a]);
   });
-  msg.append(found.length+'টা প্রশ্ন পাওয়া গেছে। মিলিয়ে দেখুন:',table);
-};
-document.getElementById('add').onclick=()=>load(false);
-document.getElementById('replace').onclick=()=>load(true);
-document.getElementById('only').onclick=e=>{only=!only;e.target.setAttribute('aria-pressed',only);update()};
-document.getElementById('reset').onclick=()=>{cards.forEach(([q])=>delete marks[q]);only=false;document.getElementById('only').setAttribute('aria-pressed',false);save();update()};
-render();
+  return out;
+}
+function update(){
+  let y=0,n=0;
+  [...$('list').children].forEach((r,i)=>{
+    const m=marks[cards[i][0]];
+    y+=m==='yes';n+=m==='no';
+    r.className='row '+(m||'');
+    r.hidden=only&&m!=='no';
+    r.children[0].setAttribute('aria-pressed',m==='no');
+    r.children[2].setAttribute('aria-pressed',m==='yes');
+  });
+  $('score').textContent=`পারি: ${y}, পারি না: ${n}, মোট: ${cards.length}`+(only&&!n?'। কোনো লাল প্রশ্ন নেই।':'');
+}
+function render(){
+  if(!topics[cur])cur=0;
+  cards=topics[cur]?topics[cur].cards:[];
+  $('topics').innerHTML='';
+  topics.forEach((t,i)=>{
+    const b=document.createElement('button');
+    b.textContent=t.name;b.setAttribute('aria-pressed',i===cur);
+    b.onclick=()=>{cur=i;write('flashcard-topic',i);render()};
+    $('topics').appendChild(b);
+  });
+  $('list').innerHTML='';
+  cards.forEach(([q,a],i)=>{
+    const row=document.createElement('div');
+    const circle=(v,c,label)=>{
+      const b=document.createElement('button');
+      b.className='mark';b.style.setProperty('--c',`var(--${c})`);
+      b.setAttribute('aria-label',label);
+      b.appendChild(document.createElement('span'));
+      b.onclick=()=>{marks[q]=marks[q]===v?'':v;write('flashcard-marks',marks);update()};
+      return b;
+    };
+    const mid=document.createElement('button');
+    mid.className='q';mid.setAttribute('aria-expanded','false');
+    const t=document.createElement('b'),ans=document.createElement('span');
+    t.textContent=`${i+1}. ${q}`;ans.className='a';ans.textContent=a;ans.hidden=true;
+    mid.append(t,ans);
+    mid.onclick=()=>{ans.hidden=!ans.hidden;mid.setAttribute('aria-expanded',!ans.hidden)};
+    row.append(circle('no','red','পারি না'),mid,circle('yes','green','পারি'));
+    $('list').appendChild(row);
+  });
+  update();
+}
+async function refresh(){
+  const msg=$('msg');
+  if(!SHEET_LINK.startsWith('https://')){msg.textContent='File এ এখনো Google Sheet এর link বসানো হয়নি।';return}
+  msg.textContent='Sheet থেকে আনা হচ্ছে...';
+  try{
+    const res=await fetch(SHEET_LINK,{cache:'no-store'});
+    if(!res.ok)throw new Error(res.status);
+    const data=toTopics(parseCSV(await res.text()));
+    if(!data.length){msg.textContent='কোনো প্রশ্ন পাওয়া যায়নি। Sheet এর A, B, C column আর CSV link দেখুন।';return}
+    const name=topics[cur]&&topics[cur].name;
+    topics=data;
+    const i=topics.findIndex(t=>t.name===name);
+    if(i>=0)cur=i;
+    write('flashcard-sheet',topics);render();msg.textContent='';
+  }catch(e){msg.textContent='Sheet থেকে আনা যায়নি। Internet আর link দেখে আবার Refresh করুন।'}
+}
+$('refresh').onclick=refresh;
+$('only').onclick=e=>{only=!only;e.target.setAttribute('aria-pressed',only);update()};
+$('reset').onclick=()=>{cards.forEach(([q])=>delete marks[q]);only=false;$('only').setAttribute('aria-pressed',false);write('flashcard-marks',marks);update()};
+render();refresh();
 </script>
 </body>
 </html>
