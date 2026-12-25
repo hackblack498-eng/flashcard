@@ -47,6 +47,11 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
 #quiz .opt.ok{border-color:var(--green);background:#e6f7ee}
 #quiz .opt.bad{border-color:var(--red);background:var(--redbg)}
 #quiz .go{margin:10px 8px 0 0;padding:10px 16px;border:0;border-radius:10px;background:var(--ink);color:#fff}
+.tools{display:flex;align-items:center;gap:6px;padding:8px}
+#score{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:2px 8px;font-size:14px;font-weight:700;white-space:nowrap}
+.tools button{flex:none;min-width:42px;height:42px;min-height:0;padding:0 8px}
+#quizbtn{grid-column:auto}
+#only[aria-pressed="true"]{border:2px solid var(--red);background:var(--redbg)}
 </style>
 </head>
 <body>
@@ -54,8 +59,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
 <header><h1>Flashcard</h1><button id="refresh">Refresh</button></header>
 <p id="msg" aria-live="polite"></p>
 <div class="box"><div id="topics"></div></div>
-<p id="score" aria-live="polite"></p>
-<div class="box tools"><button id="only" aria-pressed="false">শুধু লাল গুলো</button><button id="reset">নতুন করে শুরু</button><button id="quizbtn">লাল প্রশ্নের Quiz</button></div>
+<div class="box tools"><span id="score" aria-live="polite"></span><button id="only" aria-pressed="false" aria-label="শুধু লাল গুলো">❌</button><button id="reset" aria-label="নতুন করে শুরু">🔄</button><button id="quizbtn">📝 Quiz</button></div>
 <div id="quiz" class="box" hidden></div>
 <div id="list"></div>
 </main>
@@ -99,8 +103,8 @@ function toTopics(rows){
 }
 function progress(){
   [...$('topics').children].forEach((b,i)=>{
-    const c=topics[i].cards,p=c.length?Math.round(c.filter(([q])=>marks[q]==='yes').length/c.length*100):0;
-    b.querySelector('.pct').textContent=p+'%';
+    const c=topics[i].cards,done=c.filter(([q])=>marks[q]==='yes').length,p=c.length?done/c.length*100:0;
+    b.querySelector('.pct').textContent=`${done}/${c.length} = ${c.length-done}`;
     b.querySelector('.track i').style.width=p+'%';
   });
 }
@@ -115,7 +119,7 @@ function update(){
     r.children[0].setAttribute('aria-pressed',m==='no');
     r.children[2].setAttribute('aria-pressed',m==='yes');
   });
-  $('score').textContent=`পারি: ${y}, পারি না: ${n}, মোট: ${cards.length}`+(only&&!n?'। কোনো লাল প্রশ্ন নেই।':'');
+  $('score').innerHTML=`<span>✅ ${y}</span><span>❌ ${n}</span><span>📚 ${cards.length}</span>`;
 }
 function render(){
   if(!topics[cur])cur=0;
@@ -168,10 +172,10 @@ async function refresh(){
 $('refresh').onclick=refresh;
 $('only').onclick=e=>{only=!only;e.target.setAttribute('aria-pressed',only);update()};
 let timer;
-function disarm(){clearTimeout(timer);$('reset').classList.remove('sure');$('reset').textContent='নতুন করে শুরু'}
+function disarm(){clearTimeout(timer);$('reset').classList.remove('sure');$('reset').textContent='🔄'}
 $('reset').onclick=()=>{
   const b=$('reset');
-  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='নিশ্চিত? আবার চাপুন';timer=setTimeout(disarm,4000);return}
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='আবার?';timer=setTimeout(disarm,4000);return}
   disarm();cards.forEach(([q])=>delete marks[q]);only=false;$('only').setAttribute('aria-pressed',false);write('flashcard-marks',marks);closeQuiz();update();
 };
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
