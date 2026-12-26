@@ -103,6 +103,26 @@ dialog .dhead .x{flex:none;width:42px;height:42px;padding:0;border-radius:50%;fo
 #floatwin #float .warn{min-height:42px}
 #floatwin #float .main{display:block;width:100%;margin-top:10px;padding:13px;border-radius:12px;font-weight:700;background:var(--red);border-color:var(--red);color:var(--card)}
 #floatwin #float .main:disabled{background:var(--line);border-color:var(--line);color:var(--muted)}
+#ftitle{flex:1}
+#floatwin #fstart{flex:none;background:var(--red);border-color:var(--red);color:var(--card);font-weight:700;border-radius:20px;padding:8px 14px}
+.range{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;white-space:nowrap}
+#floatwin .range .pick{gap:8px}
+.range small{font-size:13px}
+.reds{font-weight:700}
+#floatwin #float .range .warn{min-width:58px;padding:6px 8px}
+#float .range:has(.ques){display:block;white-space:normal}
+#subbar{position:sticky;z-index:4;display:flex;align-items:center;gap:8px;background:var(--bg);margin:0 -10px 12px;padding:8px 10px}
+#subfix{flex:none;display:flex;gap:6px;padding-right:8px;border-right:2px solid var(--line)}
+#subfix button{white-space:nowrap;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:7px 12px}
+#subfix button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--card)}
+#subs{flex:1;min-width:0;margin:0;padding:0}
+#subwin{width:calc(100% - 28px);max-width:520px;height:fit-content;max-height:80vh;max-height:80dvh;margin:auto;padding:0 14px 16px;border:1px solid #fbf7ea;border-radius:22px;background:#f5efdfd9;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 24px 60px #3d382d4d}
+#subwin::backdrop{background:#3d382d40;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#subwin .dhead{background:#f5efdf;margin:0 -14px 12px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:18px}
+#sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+#sgrid button{display:flex;flex-direction:column;justify-content:space-between;gap:6px;text-align:left;padding:12px;border-radius:14px;overflow-wrap:anywhere;min-width:0}
+#sgrid small{font-size:13px;color:var(--muted)}
+#sgrid button[aria-pressed="true"]{border:2px solid var(--accent);background:var(--greenbg)}
 </style>
 </head>
 <body>
@@ -110,12 +130,13 @@ dialog .dhead .x{flex:none;width:42px;height:42px;padding:0;border-radius:50%;fo
 <header><div class="title"><h1 id="title">Flashcard</h1><span id="sub"></span></div><button id="refresh">Refresh</button><button id="help" aria-label="Help: পড়ার নোট">?</button></header>
 <p id="msg" aria-live="polite"></p>
 <div class="box"><div id="topics"></div></div>
-<div id="subs"></div>
+<div id="subbar"><div id="subfix"></div><div id="subs"></div></div>
 <div class="box tools"><span id="score" aria-live="polite"></span><button id="only" aria-pressed="false" aria-label="শুধু লাল গুলো">❌</button><button id="reset" aria-label="নতুন করে শুরু">🔄</button><button id="quizbtn">📝 Quiz</button></div>
 <div id="list"></div>
 </main>
 <dialog id="quizwin"><div class="dhead"><span>📝 Quiz</span><button id="qclose" class="x" aria-label="বন্ধ করুন">✕</button></div><div id="quiz"></div></dialog>
-<dialog id="floatwin" aria-labelledby="ftitle"><div class="dhead"><span id="ftitle"></span><button id="fclose" class="x" aria-label="বন্ধ করুন">✕</button></div><div id="float"></div></dialog>
+<dialog id="floatwin" aria-labelledby="ftitle"><div class="dhead"><span id="ftitle"></span><button id="fstart" hidden>▶ Start Quiz</button><button id="fclose" class="x" aria-label="বন্ধ করুন">✕</button></div><div id="float"></div></dialog>
+<dialog id="subwin" aria-labelledby="stitle"><div class="dhead"><span id="stitle"></span><button id="sclose" class="x" aria-label="বন্ধ করুন">✕</button></div><div id="sgrid"></div></dialog>
 <dialog id="helpwin"><div class="dhead"><span id="htitle"></span><span><button id="hedit">✏️ Edit</button> <button id="hclose" class="x" aria-label="বন্ধ করুন">✕</button></span></div><div id="note"></div><textarea id="edit" aria-label="নোট লিখুন" hidden></textarea></dialog>
 <script>
 // নিচের PASTE_LINK_HERE মুছে আপনার CSV link বসান (quote ' ' রেখে দিন)
@@ -203,15 +224,17 @@ function render(){
     b.onclick=()=>pick(on?cur:topics.findIndex(x=>x.t===name));
     $('topics').appendChild(b);
   });
-  const bar=$('subs');bar.innerHTML='';
+  const bar=$('subs'),fix=$('subfix');bar.innerHTML='';fix.innerHTML='';
   topics.forEach((x,i)=>{
     if(!now||x.t!==now.t||!(x.all||x.s))return;
     const b=document.createElement('button');
     b.textContent=label(x);b.setAttribute('aria-pressed',i===cur);
     b.onclick=()=>pick(i);
-    bar.appendChild(b);
+    (x.all?fix:bar).appendChild(b);
   });
-  bar.hidden=!bar.children.length;
+  if(bar.children.length)el('button','☰ Show All','',()=>showAll(pick),fix);
+  $('subbar').hidden=!fix.children.length;
+  stick();
   const sel=bar.querySelector('[aria-pressed="true"]');
   if(sel)bar.scrollLeft=sel.offsetLeft-40;
   $('list').innerHTML='';
@@ -239,6 +262,23 @@ function render(){
   });
   update();
 }
+function stick(){$('subbar').style.top=`calc(${document.querySelector('header').offsetHeight}px + env(safe-area-inset-top,0px))`}
+function showAll(pick){
+  const now=topics[cur],grid=$('sgrid');grid.innerHTML='';
+  $('stitle').textContent=now.t;
+  topics.forEach((x,i)=>{
+    if(x.t!==now.t||!(x.all||x.s))return;
+    const b=el('button','','',()=>{$('subwin').close();pick(i)},grid);
+    b.setAttribute('aria-pressed',i===cur);
+    el('b',label(x),'',null,b);
+    el('small',`${x.cards.length}টা প্রশ্ন · ❌${x.cards.filter(([q])=>marks[q]==='no').length}`,'',null,b);
+  });
+  $('subwin').showModal();
+}
+$('sclose').onclick=()=>$('subwin').close();
+$('subwin').onclick=e=>{if(e.target===$('subwin'))$('subwin').close()};
+addEventListener('resize',stick);
+document.fonts.ready.then(stick);
 async function refresh(){
   const msg=$('msg');
   if(!SHEET_LINK.startsWith('https://')){msg.textContent='File এ এখনো Google Sheet এর link বসানো হয়নি।';return}
@@ -276,11 +316,11 @@ const isRed=c=>marks[c[0]]==='no';
 const misses=c=>log[c[0]]?log[c[0]].miss:0;
 function ago(list){
   const days=list.map(c=>log[c[0]]&&log[c[0]].day).filter(Boolean);
-  if(!days.length)return 'এখনো quiz দেননি';
+  if(!days.length)return 'Quiz: —';
   const n=dayNo()-Math.max(...days);
-  return 'শেষ quiz: '+(n<=0?'আজ':`${n} দিন আগে`);
+  return 'Quiz: '+(n<=0?'আজ':`${n} দিন আগে`);
 }
-function view(){$('float').innerHTML='';$('floatwin').scrollTop=0}
+function view(){$('fstart').hidden=true;$('float').innerHTML='';$('floatwin').scrollTop=0}
 function topicList(){
   const box=$('quiz');box.innerHTML='';
   if(!topics.length){el('p','এখনো কোনো প্রশ্ন নেই। Refresh করুন।','',null,box);return}
@@ -295,21 +335,21 @@ function topicView(){
   today.disabled=!due.length;
   el('button',`Answer → Question Quiz (${red.length}টা লাল)`,'main',()=>start(red,true)).disabled=!red.length;
   const chosen=()=>red.filter(c=>sel.has(Math.floor(all.indexOf(c)/SIZE)));
-  const go=el('button','','main',()=>start(chosen(),false));
-  const count=()=>{const n=chosen().length;go.textContent=sel.size?`Mark করা অংশের Quiz (${n}টা লাল)`:'Quiz দিতে নিচে mark করুন';go.disabled=!n};
+  const run=()=>start(chosen(),false),go=el('button','','main',run);
+  $('fstart').onclick=run;
+  const count=()=>{const n=chosen().length;go.textContent=`Mark করা অংশের Quiz (${n}টা লাল)`;go.hidden=$('fstart').hidden=!n};
   for(let i=0;i<all.length;i+=SIZE){
     const k=i/SIZE,part=all.slice(i,i+SIZE),r=part.filter(isRed),often=r.filter(c=>misses(c)>=2);
     const name=`${i+1} – ${i+part.length}`;
-    const box=el('div','','range'),info=el('div','','info',null,box);
-    const pick=el('label','','pick',null,info),c=document.createElement('input');
+    const box=el('div','','range');
+    const pick=el('label','','pick',null,box),c=document.createElement('input');
     c.type='checkbox';c.checked=sel.has(k)&&r.length>0;c.disabled=!r.length;
     if(!r.length)sel.delete(k);
     c.onchange=()=>{c.checked?sel.add(k):sel.delete(k);count()};
-    pick.append(c,name);
-    el('span',`❌ ${r.length}টা লাল`,'',null,info);
-    const foot=el('div','','foot',null,box);
-    el('small',ago(part),'',null,foot);
-    const warn=el('button',`⚠️ ${often.length}`,'warn',()=>alertView(name,all,often),foot);
+    pick.append(c,`${i+1}–${i+part.length}`);
+    el('span',`❌${r.length}`,'reds',null,box);
+    el('small',ago(part),'',null,box);
+    const warn=el('button',`⚠️ ${often.length}`,'warn',()=>alertView(name,all,often),box);
     warn.disabled=!often.length;
     warn.setAttribute('aria-label',`বারবার ভুল হওয়া প্রশ্ন: ${often.length}টা`);
   }
