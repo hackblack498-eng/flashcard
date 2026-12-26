@@ -116,8 +116,8 @@ dialog .dhead .x{flex:none;width:42px;height:42px;padding:0;border-radius:50%;fo
 #subfix button{white-space:nowrap;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:7px 12px}
 #subfix button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--card)}
 #subs{flex:1;min-width:0;margin:0;padding:0}
-#subwin{width:calc(100% - 28px);max-width:520px;height:fit-content;max-height:80vh;max-height:80dvh;margin:auto;padding:0 14px 16px;border:1px solid #fbf7ea;border-radius:22px;background:#f5efdfd9;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 24px 60px #3d382d4d}
-#subwin::backdrop{background:#3d382d40;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#subwin{width:calc(100% - 28px);max-width:520px;height:fit-content;max-height:80vh;max-height:80dvh;margin:auto;padding:0 14px 16px;border:1px solid #fbf7ea;border-radius:22px;background:#f5efdf;box-shadow:0 12px 30px #3d382d4d;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#subwin::backdrop{background:#3d382d73}
 #subwin .dhead{background:#f5efdf;margin:0 -14px 12px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:18px}
 #sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
 #sgrid button{display:flex;flex-direction:column;justify-content:space-between;gap:6px;text-align:left;padding:12px;border-radius:14px;overflow-wrap:anywhere;min-width:0}
@@ -157,11 +157,13 @@ dialog .dhead .x{flex:none;width:42px;height:42px;padding:0;border-radius:50%;fo
 #floatwin #float .qlist .q{background:none;border:0;border-inline:1px solid var(--line);border-radius:0;padding:12px 10px}
 #floatwin #float .range .reds{min-width:54px;min-height:42px;padding:6px 8px;border:2px solid var(--red);background:var(--redbg)}
 #floatwin #float .range .reds:disabled{border-color:var(--line);background:var(--line);color:var(--muted)}
+#home{flex:none;width:40px;height:40px;padding:0;background:var(--card);border:1px solid var(--line);border-radius:8px;font-size:19px;line-height:1}
+#list{min-height:60vh;touch-action:pan-y pinch-zoom}
 </style>
 </head>
 <body>
 <main>
-<header><div class="title"><h1 id="title">Flashcard</h1><span id="sub"></span></div><button id="refresh">Refresh</button><button id="help" aria-label="Help: পড়ার নোট">?</button></header>
+<header><div class="title"><h1 id="title">Flashcard</h1><span id="sub"></span></div><button id="home" aria-label="একদম উপরে যান">🏠</button><button id="refresh">Refresh</button><button id="help" aria-label="Help: পড়ার নোট">?</button></header>
 <p id="msg" aria-live="polite"></p>
 <div class="box"><div id="topics"></div></div>
 <div id="subbar"><div id="subfix"></div><div id="subs"></div></div>
@@ -428,7 +430,6 @@ function topicView(){
 function listView(name,all,list,alerts){
   backTop=$('floatwin').scrollTop;
   view();inList=true;
-  el('button','← ফিরে যান','go',goBack);
   el('p',alerts?`⚠️ ${name}: ${list.length}টা প্রশ্ন। সবুজ দিলে alert box থেকে সরে যাবে।`:`❌ ${name}: ${list.length}টা লাল প্রশ্ন।`);
   const box=el('div','','qlist');
   list.forEach(c=>{
@@ -569,6 +570,55 @@ $('hedit').onclick=()=>{
 };
 $('hclose').onclick=()=>{if(saveNote())$('helpwin').close()};
 $('helpwin').oncancel=e=>{if(!saveNote())e.preventDefault()};
+// উপরে যাওয়ার home button
+$('home').onclick=()=>scrollTo({top:0,behavior:'instant'});
+
+// প্রশ্নের উপর ডানে-বামে slide করলে sub topic বদলায়
+let sx=0,sy=0,swiping=false;
+$('list').addEventListener('touchstart',e=>{swiping=e.touches.length===1;sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+$('list').addEventListener('touchcancel',()=>swiping=false);
+$('list').addEventListener('touchend',e=>{
+  if(!swiping)return;
+  swiping=false;
+  const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy,now=topics[cur];
+  if(!now||Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;
+  const ids=topics.map((x,i)=>x.t===now.t&&(x.all||x.s)?i:-1).filter(i=>i>=0),step=dx<0?1:-1,next=ids[ids.indexOf(cur)+step];
+  if(next===undefined)return;
+  cur=next;write('flashcard-topic',cur);render();scrollTo({top:0,behavior:'instant'});
+  if($('list').animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
+    $('list').animate([{transform:`translateX(${step*40}px)`,opacity:.3},{transform:'none',opacity:1}],{duration:200,easing:'ease-out'});
+},{passive:true});
+
+// phone এর back button: এক চাপে এক ধাপ পেছনে, app থেকে বের হবে না
+const depth=()=>[$('quizwin').open,$('floatwin').open,$('floatwin').open&&inList,$('subwin').open,$('helpwin').open,$('playwin').open].filter(Boolean).length;
+const have=()=>(history.state&&history.state.d)||0;
+let going=false;
+function sync(){
+  if(going)return;
+  const h=have(),want=depth();
+  for(let d=h+1;d<=want;d++)history.pushState({d},'');
+  if(want<h){going=true;history.go(want-h)}
+}
+function closeTop(){
+  if($('playwin').open)$('playwin').close();
+  else if($('helpwin').open){if(saveNote())$('helpwin').close()}
+  else if($('subwin').open)$('subwin').close();
+  else if($('floatwin').open){if(inList)goBack();else $('floatwin').close()}
+  else if($('quizwin').open)$('quizwin').close();
+}
+history.replaceState({d:0},'');
+addEventListener('popstate',()=>{
+  if(going){going=false;sync();return}
+  let n=depth();
+  while(n>have()){closeTop();if(depth()===n)break;n=depth()}
+  sync();
+});
+addEventListener('click',()=>setTimeout(sync),true);
+['quizwin','floatwin','subwin','helpwin','playwin'].forEach(id=>{
+  $(id).addEventListener('close',sync);
+  $(id).addEventListener('cancel',()=>setTimeout(sync));
+});
+
 render();refresh();
 </script>
 </body>
