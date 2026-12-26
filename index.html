@@ -69,6 +69,9 @@ dialog h2{font-size:16px;margin:16px 0 0}
 select{font:inherit;width:100%;padding:8px;margin-top:8px;border-radius:8px;border:1px solid var(--line)}
 #note{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border-radius:10px;padding:12px;min-height:120px}
 #edit{width:100%;height:60vh;font:inherit;padding:12px;border:2px solid var(--ink);border-radius:10px}
+#subs{position:relative;display:flex;gap:8px;overflow-x:auto;margin:12px 0;padding:2px 0 6px;-webkit-overflow-scrolling:touch}
+#subs button{flex:none;white-space:nowrap;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:7px 16px}
+#subs button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 </style>
 </head>
 <body>
@@ -76,6 +79,7 @@ select{font:inherit;width:100%;padding:8px;margin-top:8px;border-radius:8px;bord
 <header><div class="title"><h1 id="title">Flashcard</h1><span id="sub"></span></div><button id="refresh">Refresh</button><button id="help" aria-label="Help: পড়ার নোট">?</button></header>
 <p id="msg" aria-live="polite"></p>
 <div class="box"><div id="topics"></div></div>
+<div id="subs"></div>
 <div class="box tools"><span id="score" aria-live="polite"></span><button id="only" aria-pressed="false" aria-label="শুধু লাল গুলো">❌</button><button id="reset" aria-label="নতুন করে শুরু">🔄</button><button id="quizbtn">📝 Quiz</button></div>
 <div id="list"></div>
 </main>
@@ -122,17 +126,20 @@ function toTopics(rows){
   const list=[];
   [...new Set(out.map(x=>x.t))].forEach(t=>{
     const subs=out.filter(x=>x.t===t);
-    if(subs.length>1)list.push({t,s:'',all:true,cards:subs.flatMap(x=>x.cards)});
+    if(subs.length>1)subs.forEach(x=>x.s=x.s||'অন্যান্য');
+    if(subs.length>1||subs[0].s)list.push({t,s:'',all:true,cards:subs.flatMap(x=>x.cards)});
     list.push(...subs);
   });
   return list;
 }
-const label=x=>x.all?'সব প্রশ্ন একসাথে':x.s||x.t;
+const label=x=>x.all?'All':x.s||x.t;
+const mains=()=>[...new Set(topics.map(x=>x.t))];
 function progress(){
+  const names=mains();
   $('topics').querySelectorAll('button').forEach((b,i)=>{
-    const c=topics[i].cards,done=c.filter(([q])=>marks[q]==='yes').length,p=c.length?done/c.length*100:0;
+    const c=topics.filter(x=>x.t===names[i]&&!x.all).flatMap(x=>x.cards),done=c.filter(([q])=>marks[q]==='yes').length;
     b.querySelector('.pct').textContent=`${done}/${c.length} = ${c.length-done}`;
-    b.querySelector('.track i').style.width=p+'%';
+    b.querySelector('.track i').style.width=(c.length?done/c.length*100:0)+'%';
   });
 }
 function update(){
@@ -155,13 +162,27 @@ function render(){
   const now=topics[cur];
   $('title').textContent=now?now.t:'Flashcard';
   $('sub').textContent=now?(now.all?label(now):now.s):'';
-  topics.forEach((t,i)=>{
-    if(!i||topics[i-1].t!==t.t){const h=document.createElement('h2');h.textContent=t.t;$('topics').appendChild(h)}
+  const pick=i=>{cur=i;write('flashcard-topic',i);render();scrollTo(0,0)};
+  mains().forEach(name=>{
     const b=document.createElement('button');
-    b.innerHTML='<span class="top"><span></span><span class="pct"></span></span><span class="track"><i></i></span>';b.querySelector('.top span').textContent=label(t);b.setAttribute('aria-pressed',i===cur);
-    b.onclick=()=>{cur=i;write('flashcard-topic',i);render();scrollTo(0,0)};
+    b.innerHTML='<span class="top"><span></span><span class="pct"></span></span><span class="track"><i></i></span>';
+    b.querySelector('.top span').textContent=name;
+    const on=!!now&&now.t===name;
+    b.setAttribute('aria-pressed',on);
+    b.onclick=()=>pick(on?cur:topics.findIndex(x=>x.t===name));
     $('topics').appendChild(b);
   });
+  const bar=$('subs');bar.innerHTML='';
+  topics.forEach((x,i)=>{
+    if(!now||x.t!==now.t||!(x.all||x.s))return;
+    const b=document.createElement('button');
+    b.textContent=label(x);b.setAttribute('aria-pressed',i===cur);
+    b.onclick=()=>pick(i);
+    bar.appendChild(b);
+  });
+  bar.hidden=!bar.children.length;
+  const sel=bar.querySelector('[aria-pressed="true"]');
+  if(sel)bar.scrollLeft=sel.offsetLeft-40;
   $('list').innerHTML='';
   cards.forEach(([q,a,e],i)=>{
     const row=document.createElement('div');
