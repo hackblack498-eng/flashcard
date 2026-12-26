@@ -52,17 +52,35 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
 .tools button{flex:none;min-width:42px;height:42px;min-height:0;padding:0 8px}
 #quizbtn{grid-column:auto}
 #only[aria-pressed="true"]{border:2px solid var(--red);background:var(--redbg)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);margin:0 -10px;padding:10px;border-bottom:1px solid var(--line)}
+main{padding-top:0}
+.title{flex:1;min-width:0;overflow-wrap:anywhere}
+h1{font-size:19px;line-height:1.4}
+#sub{display:block;font-size:14px;color:var(--muted)}
+#help{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--ink);background:var(--card);font-weight:700;padding:0;line-height:1}
+#topics h2{font-size:16px;margin:6px 0 0}
+.eq{display:inline-grid;place-items:center;width:22px;height:22px;margin:0 8px;border-radius:50%;background:var(--green);color:#fff;font-style:normal;font-size:15px;line-height:1;vertical-align:middle}
+dialog{width:100%;max-width:560px;height:100%;max-height:100%;border:0;margin:auto;padding:0 12px 24px;background:var(--bg);color:var(--ink)}
+.dhead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg);padding:12px 0;font-weight:700}
+dialog button:not(.opt):not(.go){background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+dialog label{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
+dialog input{width:20px;height:20px;flex:none}
+dialog h2{font-size:16px;margin:16px 0 0}
+select{font:inherit;width:100%;padding:8px;margin-top:8px;border-radius:8px;border:1px solid var(--line)}
+#note{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border-radius:10px;padding:12px;min-height:120px}
+#edit{width:100%;height:60vh;font:inherit;padding:12px;border:2px solid var(--ink);border-radius:10px}
 </style>
 </head>
 <body>
 <main>
-<header><h1>Flashcard</h1><button id="refresh">Refresh</button></header>
+<header><div class="title"><h1 id="title">Flashcard</h1><span id="sub"></span></div><button id="refresh">Refresh</button><button id="help" aria-label="Help: পড়ার নোট">?</button></header>
 <p id="msg" aria-live="polite"></p>
 <div class="box"><div id="topics"></div></div>
 <div class="box tools"><span id="score" aria-live="polite"></span><button id="only" aria-pressed="false" aria-label="শুধু লাল গুলো">❌</button><button id="reset" aria-label="নতুন করে শুরু">🔄</button><button id="quizbtn">📝 Quiz</button></div>
-<div id="quiz" class="box" hidden></div>
 <div id="list"></div>
 </main>
+<dialog id="quizwin"><div class="dhead"><span>📝 Custom Quiz</span><button id="qclose">বন্ধ করুন</button></div><div id="quiz"></div></dialog>
+<dialog id="helpwin"><div class="dhead"><span id="htitle"></span><span><button id="hedit">✏️ Edit</button> <button id="hclose">বন্ধ করুন</button></span></div><div id="note"></div><textarea id="edit" aria-label="নোট লিখুন" hidden></textarea></dialog>
 <script>
 // নিচের PASTE_LINK_HERE মুছে আপনার CSV link বসান (quote ' ' রেখে দিন)
 const SHEET_LINK='https://docs.google.com/spreadsheets/d/e/2PACX-1vSbE14Wcj9FZuas20FwFOfIDUYGn5Ns7SMCst78oqMkp1e9tceEIZvyPSIQQ0fyCFSGfbu-C1n9KeeX/pub?gid=0&single=true&output=csv';
@@ -70,7 +88,7 @@ const SHEET_LINK='https://docs.google.com/spreadsheets/d/e/2PACX-1vSbE14Wcj9FZua
 const $=id=>document.getElementById(id);
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let topics=read('flashcard-sheet',[]),marks=read('flashcard-marks',{}),cur=read('flashcard-topic',0),only=false,cards=[];
+let topics=read('flashcard-sheet2',[]),marks=read('flashcard-marks',{}),cur=read('flashcard-topic',0),only=false,cards=[];
 
 function parseCSV(text){
   const rows=[];let row=[],cell='',quoted=false;
@@ -89,20 +107,29 @@ function parseCSV(text){
   row.push(cell);rows.push(row);
   return rows.map(r=>r.map(x=>x.trim()));
 }
+const keyOf=x=>x.t+'|'+x.s;
 function toTopics(rows){
-  const out=[];let last='Topic 1';
-  rows.forEach(([t,q,a],i)=>{
+  const out=[];let topic='Topic 1',sub='';
+  rows.forEach(([t,s,q,a,e],i)=>{
     if(i===0&&/^(topic|টপিক)/i.test(t))return;
-    if(t)last=t;
+    if(t&&t!==topic){topic=t;sub=''}
+    if(s)sub=s;
     if(!q||!a)return;
-    let topic=out.find(x=>x.name===last);
-    if(!topic)out.push(topic={name:last,cards:[]});
-    topic.cards.push([q,a]);
+    let x=out.find(o=>o.t===topic&&o.s===sub);
+    if(!x)out.push(x={t:topic,s:sub,cards:[]});
+    x.cards.push([q,a,e||'']);
   });
-  return out;
+  const list=[];
+  [...new Set(out.map(x=>x.t))].forEach(t=>{
+    const subs=out.filter(x=>x.t===t);
+    if(subs.length>1)list.push({t,s:'',all:true,cards:subs.flatMap(x=>x.cards)});
+    list.push(...subs);
+  });
+  return list;
 }
+const label=x=>x.all?'সব প্রশ্ন একসাথে':x.s||x.t;
 function progress(){
-  [...$('topics').children].forEach((b,i)=>{
+  $('topics').querySelectorAll('button').forEach((b,i)=>{
     const c=topics[i].cards,done=c.filter(([q])=>marks[q]==='yes').length,p=c.length?done/c.length*100:0;
     b.querySelector('.pct').textContent=`${done}/${c.length} = ${c.length-done}`;
     b.querySelector('.track i').style.width=p+'%';
@@ -125,14 +152,18 @@ function render(){
   if(!topics[cur])cur=0;
   cards=topics[cur]?topics[cur].cards:[];
   $('topics').innerHTML='';
+  const now=topics[cur];
+  $('title').textContent=now?now.t:'Flashcard';
+  $('sub').textContent=now?(now.all?label(now):now.s):'';
   topics.forEach((t,i)=>{
+    if(!i||topics[i-1].t!==t.t){const h=document.createElement('h2');h.textContent=t.t;$('topics').appendChild(h)}
     const b=document.createElement('button');
-    b.innerHTML='<span class="top"><span></span><span class="pct"></span></span><span class="track"><i></i></span>';b.querySelector('.top span').textContent=t.name;b.setAttribute('aria-pressed',i===cur);
-    b.onclick=()=>{cur=i;write('flashcard-topic',i);closeQuiz();render()};
+    b.innerHTML='<span class="top"><span></span><span class="pct"></span></span><span class="track"><i></i></span>';b.querySelector('.top span').textContent=label(t);b.setAttribute('aria-pressed',i===cur);
+    b.onclick=()=>{cur=i;write('flashcard-topic',i);render();scrollTo(0,0)};
     $('topics').appendChild(b);
   });
   $('list').innerHTML='';
-  cards.forEach(([q,a],i)=>{
+  cards.forEach(([q,a,e],i)=>{
     const row=document.createElement('div');
     const circle=(v,c,label)=>{
       const b=document.createElement('button');
@@ -145,7 +176,10 @@ function render(){
     const mid=document.createElement('button');
     mid.className='q';mid.setAttribute('aria-expanded','false');
     const t=document.createElement('b'),ans=document.createElement('span');
-    t.textContent=`${i+1}. ${q}`;ans.className='a';ans.textContent=a;ans.hidden=true;
+    t.textContent=`${i+1}. ${q}`;ans.className='a';ans.hidden=true;
+    const txt=document.createElement('span');txt.textContent=a;
+    if(e){const eq=document.createElement('i');eq.className='eq';eq.textContent='=';txt.append(eq,e)}
+    ans.append(txt);
     mid.append(t,ans);
     mid.onclick=()=>{ans.hidden=!ans.hidden;mid.setAttribute('aria-expanded',!ans.hidden)};
     row.append(circle('no','red','পারি না'),mid,circle('yes','green','পারি'));
@@ -161,12 +195,12 @@ async function refresh(){
     const res=await fetch(SHEET_LINK,{cache:'no-store'});
     if(!res.ok)throw new Error(res.status);
     const data=toTopics(parseCSV(await res.text()));
-    if(!data.length){msg.textContent='কোনো প্রশ্ন পাওয়া যায়নি। Sheet এর A, B, C column আর CSV link দেখুন।';return}
-    const name=topics[cur]&&topics[cur].name;
+    if(!data.length){msg.textContent='কোনো প্রশ্ন পাওয়া যায়নি। Sheet এর A থেকে E column আর CSV link দেখুন।';return}
+    const name=topics[cur]&&keyOf(topics[cur]);
     topics=data;
-    const i=topics.findIndex(t=>t.name===name);
+    const i=topics.findIndex(t=>keyOf(t)===name);
     if(i>=0)cur=i;
-    write('flashcard-sheet',topics);render();msg.textContent='';
+    write('flashcard-sheet2',topics);render();msg.textContent='';
   }catch(e){msg.textContent='Sheet থেকে আনা যায়নি। Internet আর link দেখে আবার Refresh করুন।'}
 }
 $('refresh').onclick=refresh;
@@ -176,38 +210,81 @@ function disarm(){clearTimeout(timer);$('reset').classList.remove('sure');$('res
 $('reset').onclick=()=>{
   const b=$('reset');
   if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='আবার?';timer=setTimeout(disarm,4000);return}
-  disarm();cards.forEach(([q])=>delete marks[q]);only=false;$('only').setAttribute('aria-pressed',false);write('flashcard-marks',marks);closeQuiz();update();
+  disarm();cards.forEach(([q])=>delete marks[q]);only=false;$('only').setAttribute('aria-pressed',false);write('flashcard-marks',marks);update();
 };
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function closeQuiz(){$('quiz').hidden=true;$('list').hidden=false}
-function el(tag,text,cls,click){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(click)e.onclick=click;$('quiz').appendChild(e);return e}
-function sets(){
-  const red=cards.filter(([q])=>marks[q]==='no');
-  $('quiz').innerHTML='';$('quiz').hidden=false;$('list').hidden=true;
-  el('b',red.length?`লাল প্রশ্ন ${red.length}টা। কোন set দিবেন?`:'এই topic এ কোনো লাল প্রশ্ন নেই।');
-  el('div','');
-  for(let i=0;i<red.length;i+=20){const part=red.slice(i,i+20);el('button',`${i+1} থেকে ${i+part.length}`,'go',()=>ask(part,0,[]))}
-  el('button','বন্ধ করুন','go',closeQuiz);
-}
-function ask(part,n,right){
+function el(tag,text,cls,click,box){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(click)e.onclick=click;(box||$('quiz')).appendChild(e);return e}
+const full=c=>c[2]?`${c[1]} = ${c[2]}`:c[1];
+let picked=new Set(),onlyRed=false,limit=20;
+function setup(){
   $('quiz').innerHTML='';
+  const parts=topics.filter(x=>!x.all);
+  if(!parts.length){el('p','এখনো কোনো প্রশ্ন নেই। Refresh করুন।');return}
+  el('p','কোন topic আর sub topic থেকে quiz দিবেন, টিক দিন।');
+  parts.forEach((x,i)=>{
+    if(!i||parts[i-1].t!==x.t)el('h2',x.t);
+    const l=el('label',''),c=document.createElement('input');
+    c.type='checkbox';c.checked=picked.has(keyOf(x));
+    c.onchange=()=>c.checked?picked.add(keyOf(x)):picked.delete(keyOf(x));
+    l.append(c,`${x.s||x.t} (${x.cards.length})`);
+  });
+  const select=(list,val,set)=>{const s=el('select','');list.forEach(([v,t])=>s.add(new Option(t,v)));s.value=val;s.onchange=()=>set(+s.value)};
+  select([[0,'সব প্রশ্ন'],[1,'শুধু লাল প্রশ্ন']],+onlyRed,v=>onlyRed=!!v);
+  select([[10,'১০টা প্রশ্ন'],[20,'২০টা প্রশ্ন'],[50,'৫০টা প্রশ্ন'],[9999,'যত আছে সব']],limit,v=>limit=v);
+  const msg=el('p','');
+  el('button','Quiz শুরু করুন','go',()=>{
+    let pool=parts.filter(x=>picked.has(keyOf(x))).flatMap(x=>x.cards);
+    if(onlyRed)pool=pool.filter(([q])=>marks[q]==='no');
+    if(!pool.length){msg.textContent=picked.size?'বাছাই করা অংশে কোনো লাল প্রশ্ন নেই।':'অন্তত একটা sub topic টিক দিন।';return}
+    ask(shuffle([...pool]).slice(0,limit),0,[],pool);
+  });
+}
+function ask(part,n,right,pool){
+  $('quiz').innerHTML='';$('quizwin').scrollTop=0;
   if(n===part.length){
-    el('b',`ফলাফল: ${part.length} টার মধ্যে ${right.length} টা ঠিক।`);el('div','');
-    if(right.length)el('button','ঠিক গুলো সবুজ করুন','go',()=>{right.forEach(q=>marks[q]='yes');write('flashcard-marks',marks);update();sets()});
-    el('button','আরেকটা set','go',sets);el('button','বন্ধ করুন','go',closeQuiz);return;
+    el('p',`ফলাফল: ${part.length} টার মধ্যে ${right.length} টা ঠিক।`);
+    if(right.length)el('button','ঠিক গুলো সবুজ করুন','go',e=>{right.forEach(q=>marks[q]='yes');write('flashcard-marks',marks);update();e.target.disabled=true;e.target.textContent='সবুজ হয়েছে'});
+    el('button','আরেকটা quiz','go',setup);return;
   }
-  const [q,a]=part[n];
-  const other=list=>shuffle([...new Set(list.map(c=>c[1]))].filter(x=>x!==a));
-  const wrong=[...new Set([...other(cards),...other(topics.flatMap(t=>t.cards))])].slice(0,3);
+  const c=part[n],q=c[0],a=full(c);
+  const other=list=>shuffle([...new Set(list.map(full))].filter(x=>x!==a));
+  const wrong=[...new Set([...other(pool),...other(topics.flatMap(t=>t.cards))])].slice(0,3);
   el('b',`${n+1}/${part.length}. ${q}`);
   const opts=shuffle([a,...wrong]).map(x=>el('button',x,'opt',e=>{
     opts.forEach(o=>{o.disabled=true;if(o.textContent===a)o.classList.add('ok')});
     if(x===a)right.push(q);else e.currentTarget.classList.add('bad');
-    el('button',n+1===part.length?'ফলাফল দেখুন':'পরের প্রশ্ন','go',()=>ask(part,n+1,right));
+    el('button',n+1===part.length?'ফলাফল দেখুন':'পরের প্রশ্ন','go',()=>ask(part,n+1,right,pool));
   }));
-  el('button','বন্ধ করুন','go',closeQuiz);
 }
-$('quizbtn').onclick=sets;
+$('quizbtn').onclick=()=>{
+  const now=topics[cur];
+  picked=new Set(now?topics.filter(x=>!x.all&&x.t===now.t&&(now.all||x.s===now.s)).map(keyOf):[]);
+  setup();$('quizwin').showModal();
+};
+$('qclose').onclick=()=>$('quizwin').close();
+
+let notes=read('flashcard-notes',{}),noteKey='';
+function showNote(editing){
+  $('edit').hidden=!editing;$('note').hidden=editing;
+  $('hedit').textContent=editing?'💾 Save':'✏️ Edit';
+  $('note').textContent=notes[noteKey]||'এখনো কোনো নোট নেই। Edit চেপে summary বা explanation লিখুন।';
+}
+$('help').onclick=()=>{
+  const now=topics[cur];noteKey=now?keyOf(now):'general';
+  $('htitle').textContent=now?label(now):'নোট';
+  showNote(false);$('helpwin').showModal();
+};
+function saveNote(){
+  if($('edit').hidden)return true;
+  notes[noteKey]=$('edit').value;
+  try{localStorage.setItem('flashcard-notes',JSON.stringify(notes));return true}catch(e){alert('Save হয়নি। লেখাটা copy করে রাখুন।');return false}
+}
+$('hedit').onclick=()=>{
+  if($('edit').hidden){$('edit').value=notes[noteKey]||'';showNote(true);$('edit').focus()}
+  else if(saveNote())showNote(false);
+};
+$('hclose').onclick=()=>{if(saveNote())$('helpwin').close()};
+$('helpwin').oncancel=e=>{if(!saveNote())e.preventDefault()};
 render();refresh();
 </script>
 </body>
