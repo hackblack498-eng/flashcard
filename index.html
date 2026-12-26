@@ -6,7 +6,7 @@
 <title>Flashcard table</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@500;600;700&amp;display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#17213a;--muted:#3d4763;--line:#d9dfea;--red:#d92d45;--green:#13875a;--redbg:#fdecef;--greenbg:#e6f5ee;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:light;--bg:#f5efdf;--card:#fbf7ea;--ink:#3d382d;--muted:#655e4f;--line:#e2d8bf;--accent:#665c45;--red:#b4473d;--green:#47795a;--redbg:#f5e1d6;--greenbg:#e7ebd5;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans Bengali',system-ui,sans-serif;font-size:17px;font-weight:500;line-height:1.6;text-rendering:optimizeLegibility}
 main{max-width:560px;margin:auto;padding:16px 10px 32px}
@@ -18,7 +18,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .bar button,#refresh{font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 #only[aria-pressed="true"]{border-color:var(--red);background:var(--redbg)}
-#topics button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#topics button[aria-pressed="true"]{background:var(--accent);color:var(--card);border-color:var(--accent)}
 .row{display:grid;grid-template-columns:52px 1fr 52px;background:var(--card);border:1px solid var(--line);border-bottom:0}
 .row:last-child{border-bottom:1px solid var(--line)}
 .row.no{background:var(--redbg)}.row.yes{background:var(--greenbg)}
@@ -31,22 +31,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 .a{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed var(--muted);color:var(--muted)}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
 [hidden]{display:none!important}
-.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:12px 0;box-shadow:0 2px 8px #17213a12}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:12px 0;box-shadow:0 2px 8px #3d382d0f}
 #topics{display:grid;gap:8px;margin:0}
 #topics button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px}
 .top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
-.track{display:block;height:6px;margin-top:6px;border-radius:3px;background:#d9dfea;overflow:hidden}
-.track i{display:block;height:100%;background:#22b573}
+.track{display:block;height:6px;margin-top:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--green)}
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tools button{min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:700;font-size:15px}
-#quizbtn{grid-column:1/-1;background:var(--ink);border-color:var(--ink);color:#fff}
-#reset.sure{background:var(--red);border-color:var(--red);color:#fff}
-.a{display:flex;gap:10px;align-items:flex-start;margin-top:8px;padding:8px 10px;border:1px solid #9fd8bd;border-radius:10px;background:#e6f7ee;color:#075e3b;font-weight:700;font-size:18px}
-.a::before{content:"→";flex:none;width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;line-height:1}
+#quizbtn{grid-column:1/-1;background:var(--accent);border-color:var(--accent);color:var(--card)}
+#reset.sure{background:var(--red);border-color:var(--red);color:var(--card)}
+.a{display:flex;gap:10px;align-items:flex-start;margin-top:8px;padding:8px 10px;border:1px solid #bfcca6;border-radius:10px;background:var(--greenbg);color:#31533d;font-weight:700;font-size:18px}
+.a::before{content:"→";flex:none;width:26px;height:26px;border-radius:50%;background:var(--green);color:var(--card);display:grid;place-items:center;line-height:1}
 #quiz .opt{display:block;width:100%;text-align:left;margin-top:8px;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--card);font-weight:600}
-#quiz .opt.ok{border-color:var(--green);background:#e6f7ee}
+#quiz .opt.ok{border-color:var(--green);background:var(--greenbg)}
 #quiz .opt.bad{border-color:var(--red);background:var(--redbg)}
-#quiz .go{margin:10px 8px 0 0;padding:10px 16px;border:0;border-radius:10px;background:var(--ink);color:#fff}
+#quiz .go{margin:10px 8px 0 0;padding:10px 16px;border:0;border-radius:10px;background:var(--accent);color:var(--card)}
 .tools{display:flex;align-items:center;gap:6px;padding:8px}
 #score{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:2px 8px;font-size:14px;font-weight:700;white-space:nowrap}
 .tools button{flex:none;min-width:42px;height:42px;min-height:0;padding:0 8px}
@@ -59,19 +59,41 @@ h1{font-size:19px;line-height:1.4}
 #sub{display:block;font-size:14px;color:var(--muted)}
 #help{flex:none;width:36px;height:36px;border-radius:50%;border:2px solid var(--ink);background:var(--card);font-weight:700;padding:0;line-height:1}
 #topics h2{font-size:16px;margin:6px 0 0}
-.eq{display:inline-grid;place-items:center;width:22px;height:22px;margin:0 8px;border-radius:50%;background:var(--green);color:#fff;font-style:normal;font-size:15px;line-height:1;vertical-align:middle}
+.eq{display:inline-grid;place-items:center;width:22px;height:22px;margin:0 8px;border-radius:50%;background:var(--green);color:var(--card);font-style:normal;font-size:15px;line-height:1;vertical-align:middle}
 dialog{width:100%;max-width:560px;height:100%;max-height:100%;border:0;margin:auto;padding:0 12px 24px;background:var(--bg);color:var(--ink)}
 .dhead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg);padding:12px 0;font-weight:700}
 dialog button:not(.opt):not(.go){background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
 dialog label{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
 dialog input{width:20px;height:20px;flex:none}
 dialog h2{font-size:16px;margin:16px 0 0}
-select{font:inherit;width:100%;padding:8px;margin-top:8px;border-radius:8px;border:1px solid var(--line)}
+select{font:inherit;background:var(--card);color:var(--ink);width:100%;padding:8px;margin-top:8px;border-radius:8px;border:1px solid var(--line)}
 #note{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border-radius:10px;padding:12px;min-height:120px}
-#edit{width:100%;height:60vh;font:inherit;padding:12px;border:2px solid var(--ink);border-radius:10px}
+#edit{background:var(--card);color:var(--ink);width:100%;height:60vh;font:inherit;padding:12px;border:2px solid var(--ink);border-radius:10px}
 #subs{position:relative;display:flex;gap:8px;overflow-x:auto;margin:12px 0;padding:2px 0 6px;-webkit-overflow-scrolling:touch}
 #subs button{flex:none;white-space:nowrap;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:7px 16px}
-#subs button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+#subs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--card)}
+#quizbtn,.tools #quizbtn{background:var(--red);border-color:var(--red);color:var(--card)}
+.names{display:grid;gap:10px}
+dialog .names button{display:block;width:100%;text-align:left;padding:14px;border-radius:12px;font-weight:700}
+#floatwin{width:calc(100% - 24px);max-width:520px;height:auto;max-height:85vh;max-height:85dvh;border:1px solid var(--line);border-radius:20px;padding:0 14px 18px;background:#f5efdfe6;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 18px 50px #3d382d40}
+#floatwin::backdrop{background:#3d382d33;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#floatwin .dhead{background:#f5efdf;margin:0 -14px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:19px}
+#ftitle{min-width:0;overflow-wrap:anywhere}
+#floatwin button:disabled{cursor:default}
+#floatwin #float .today{display:block;width:100%;margin-top:14px;padding:13px;border-radius:12px;background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:700}
+.range{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.range .info{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.range small{display:block;color:var(--muted);font-size:14px}
+.acts{display:flex;gap:8px;margin-top:10px}
+#floatwin #float .red{flex:1;background:var(--red);border-color:var(--red);color:var(--card);font-weight:700;padding:10px}
+#floatwin #float .warn{flex:none;min-width:72px;border:2px solid var(--red);background:var(--redbg);font-weight:700}
+#floatwin #float .today:disabled,#floatwin #float .red:disabled,#floatwin #float .warn:disabled{background:var(--line);border-color:var(--line);color:var(--muted)}
+#float .opt{display:block;width:100%;text-align:left;margin-top:8px;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--card);font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+#float .opt.ok{border-color:var(--green);background:var(--greenbg)}
+#float .opt.bad{border-color:var(--red);background:var(--redbg)}
+#float .opt:disabled{color:var(--ink)}
+#float .go{margin:10px 8px 0 0;padding:10px 16px;border:0;border-radius:10px;background:var(--accent);color:var(--card)}
+#float .ques{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -83,7 +105,8 @@ select{font:inherit;width:100%;padding:8px;margin-top:8px;border-radius:8px;bord
 <div class="box tools"><span id="score" aria-live="polite"></span><button id="only" aria-pressed="false" aria-label="শুধু লাল গুলো">❌</button><button id="reset" aria-label="নতুন করে শুরু">🔄</button><button id="quizbtn">📝 Quiz</button></div>
 <div id="list"></div>
 </main>
-<dialog id="quizwin"><div class="dhead"><span>📝 Custom Quiz</span><button id="qclose">বন্ধ করুন</button></div><div id="quiz"></div></dialog>
+<dialog id="quizwin"><div class="dhead"><span>📝 Quiz</span><button id="qclose">বন্ধ করুন</button></div><div id="quiz"></div></dialog>
+<dialog id="floatwin" aria-labelledby="ftitle"><div class="dhead"><span id="ftitle"></span><button id="fclose">বন্ধ করুন</button></div><div id="float"></div></dialog>
 <dialog id="helpwin"><div class="dhead"><span id="htitle"></span><span><button id="hedit">✏️ Edit</button> <button id="hclose">বন্ধ করুন</button></span></div><div id="note"></div><textarea id="edit" aria-label="নোট লিখুন" hidden></textarea></dialog>
 <script>
 // নিচের PASTE_LINK_HERE মুছে আপনার CSV link বসান (quote ' ' রেখে দিন)
@@ -233,55 +256,89 @@ $('reset').onclick=()=>{
   disarm();cards.forEach(([q])=>delete marks[q]);only=false;$('only').setAttribute('aria-pressed',false);write('flashcard-marks',marks);update();
 };
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function el(tag,text,cls,click,box){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(click)e.onclick=click;(box||$('quiz')).appendChild(e);return e}
+function el(tag,text,cls,click,box){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(click)e.onclick=click;(box||$('float')).appendChild(e);return e}
 const full=c=>c[2]?`${c[1]} → ${c[2]}`:c[1];
-let picked=new Set(),onlyRed=false,limit=20;
-function setup(){
-  $('quiz').innerHTML='';
-  const parts=topics.filter(x=>!x.all);
-  if(!parts.length){el('p','এখনো কোনো প্রশ্ন নেই। Refresh করুন।');return}
-  el('p','কোন topic আর sub topic থেকে quiz দিবেন, টিক দিন।');
-  parts.forEach((x,i)=>{
-    if(!i||parts[i-1].t!==x.t)el('h2',x.t);
-    const l=el('label',''),c=document.createElement('input');
-    c.type='checkbox';c.checked=picked.has(keyOf(x));
-    c.onchange=()=>c.checked?picked.add(keyOf(x)):picked.delete(keyOf(x));
-    l.append(c,`${x.s||'All-এর অন্য প্রশ্ন'} (${x.cards.length})`);
-  });
-  const select=(list,val,set)=>{const s=el('select','');list.forEach(([v,t])=>s.add(new Option(t,v)));s.value=val;s.onchange=()=>set(+s.value)};
-  select([[0,'সব প্রশ্ন'],[1,'শুধু লাল প্রশ্ন']],+onlyRed,v=>onlyRed=!!v);
-  select([[10,'১০টা প্রশ্ন'],[20,'২০টা প্রশ্ন'],[50,'৫০টা প্রশ্ন'],[9999,'যত আছে সব']],limit,v=>limit=v);
-  const msg=el('p','');
-  el('button','Quiz শুরু করুন','go',()=>{
-    let pool=parts.filter(x=>picked.has(keyOf(x))).flatMap(x=>x.cards);
-    if(onlyRed)pool=pool.filter(([q])=>marks[q]==='no');
-    if(!pool.length){msg.textContent=picked.size?'বাছাই করা অংশে কোনো লাল প্রশ্ন নেই।':'অন্তত একটা sub topic টিক দিন।';return}
-    ask(shuffle([...pool]).slice(0,limit),0,[],pool);
+// প্রতিটি প্রশ্নের quiz history: কতবার ভুল, শেষ কবে quiz দেওয়া
+let log=read('flashcard-quizlog',{}),topic='';
+const SIZE=50;
+const dayNo=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5};
+const cardsOf=name=>(topics.find(x=>x.all&&x.t===name)||{cards:[]}).cards;
+const isRed=c=>marks[c[0]]==='no';
+const misses=c=>log[c[0]]?log[c[0]].miss:0;
+function ago(list){
+  const days=list.map(c=>log[c[0]]&&log[c[0]].day).filter(Boolean);
+  if(!days.length)return 'এখনো quiz দেননি';
+  const n=dayNo()-Math.max(...days);
+  return 'শেষ quiz: '+(n<=0?'আজ':`${n} দিন আগে`);
+}
+function view(){$('float').innerHTML='';$('floatwin').scrollTop=0}
+function topicList(){
+  const box=$('quiz');box.innerHTML='';
+  if(!topics.length){el('p','এখনো কোনো প্রশ্ন নেই। Refresh করুন।','',null,box);return}
+  const wrap=el('div','','names',null,box);
+  mains().forEach(name=>el('button',name,'',()=>{topic=name;$('ftitle').textContent=name;topicView();$('floatwin').showModal()},wrap));
+}
+function topicView(){
+  view();
+  const all=cardsOf(topic),red=all.filter(isRed);
+  const due=red.filter(c=>!log[c[0]]||log[c[0]].day!==dayNo());
+  const today=el('button',!red.length?"Today's Revision (কোনো লাল প্রশ্ন নেই)":due.length?`Today's Revision (${due.length}টা বাকি)`:"Today's Revision শেষ ✅",'today',()=>start(due,false));
+  today.disabled=!due.length;
+  for(let i=0;i<all.length;i+=SIZE){
+    const part=all.slice(i,i+SIZE),r=part.filter(isRed),often=r.filter(c=>misses(c)>=2);
+    const name=`${i+1} – ${i+part.length}`;
+    const box=el('div','','range'),info=el('div','','info',null,box);
+    el('span',name,'',null,info);el('span',`❌ ${r.length}টা লাল`,'',null,info);
+    el('small',ago(part),'',null,box);
+    const acts=el('div','','acts',null,box);
+    el('button','Answer → Question Quiz','red',()=>start(r,true),acts).disabled=!r.length;
+    const warn=el('button',`⚠️ ${often.length}`,'warn',()=>alertView(name,all,often),acts);
+    warn.disabled=!often.length;
+    warn.setAttribute('aria-label',`বারবার ভুল হওয়া প্রশ্ন: ${often.length}টা`);
+  }
+}
+function alertView(name,all,list){
+  view();
+  el('button','← ফিরে যান','go',topicView);
+  el('p',`${name}: এই লাল প্রশ্নগুলো ২ বার বা তার বেশি ভুল হয়েছে।`);
+  [...list].sort((a,b)=>misses(b)-misses(a)).forEach(c=>{
+    const box=el('div','','range');
+    el('b',`${all.indexOf(c)+1}. ${c[0]}`,'ques',null,box);
+    el('span',full(c),'ques',null,box);
+    el('small',`${misses(c)} বার ভুল`,'',null,box);
   });
 }
-function ask(part,n,right,pool){
-  $('quiz').innerHTML='';$('quizwin').scrollTop=0;
+// শুধু লাল প্রশ্ন দিয়েই quiz হয়
+function start(list,reverse){
+  const pool=list.filter(isRed);
+  if(pool.length)ask(shuffle([...pool]),0,[],reverse);
+}
+function ask(part,n,right,reverse){
+  view();
+  el('button','← ফিরে যান','go',topicView);
   if(n===part.length){
     el('p',`ফলাফল: ${part.length} টার মধ্যে ${right.length} টা ঠিক।`);
     if(right.length)el('button','ঠিক গুলো সবুজ করুন','go',e=>{right.forEach(q=>marks[q]='yes');write('flashcard-marks',marks);update();e.target.disabled=true;e.target.textContent='সবুজ হয়েছে'});
-    el('button','আরেকটা quiz','go',setup);return;
+    return;
   }
-  const c=part[n],q=c[0],a=full(c);
-  const other=list=>shuffle([...new Set(list.map(full))].filter(x=>x!==a));
-  const wrong=[...new Set([...other(pool),...other(topics.flatMap(t=>t.cards))])].slice(0,3);
-  el('b',`${n+1}/${part.length}. ${q}`);
-  const opts=shuffle([a,...wrong]).map(x=>el('button',x,'opt',e=>{
-    opts.forEach(o=>{o.disabled=true;if(o.textContent===a)o.classList.add('ok')});
-    if(x===a)right.push(q);else e.currentTarget.classList.add('bad');
-    el('button',n+1===part.length?'ফলাফল দেখুন':'পরের প্রশ্ন','go',()=>ask(part,n+1,right,pool));
+  const c=part[n],q=c[0];
+  const show=reverse?full(c):q,answer=reverse?q:full(c);
+  // একই উত্তরের অন্য প্রশ্নকে ভুল option হিসেবে রাখা হবে না
+  const other=list=>shuffle([...new Set(list.filter(x=>x[0]!==q&&full(x)!==full(c)).map(x=>reverse?x[0]:full(x)))]);
+  const wrong=[...new Set([...other(cardsOf(topic)),...other(topics.flatMap(t=>t.cards))])].slice(0,3);
+  el('p',`${n+1}/${part.length} · ${reverse?'এই উত্তরটা কোন প্রশ্নের?':'সঠিক উত্তর কোনটা?'}`);
+  el('b',show,'ques');
+  const opts=shuffle([answer,...wrong]).map(x=>el('button',x,'opt',e=>{
+    opts.forEach(o=>{o.disabled=true;if(o.textContent===answer)o.classList.add('ok')});
+    const rec=log[q]||{miss:0};rec.day=dayNo();
+    if(x===answer)right.push(q);else{rec.miss++;e.currentTarget.classList.add('bad')}
+    log[q]=rec;write('flashcard-quizlog',log);
+    el('button',n+1===part.length?'ফলাফল দেখুন':'পরের প্রশ্ন','go',()=>ask(part,n+1,right,reverse));
   }));
 }
-$('quizbtn').onclick=()=>{
-  const now=topics[cur];
-  picked=new Set(now?topics.filter(x=>!x.all&&x.t===now.t&&(now.all||x.s===now.s)).map(keyOf):[]);
-  setup();$('quizwin').showModal();
-};
+$('quizbtn').onclick=()=>{topicList();$('quizwin').showModal()};
 $('qclose').onclick=()=>$('quizwin').close();
+$('fclose').onclick=()=>$('floatwin').close();
 
 let notes=read('flashcard-notes',{}),noteKey='';
 function showNote(editing){
