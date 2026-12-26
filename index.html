@@ -359,7 +359,8 @@ function ago(list){
   const n=dayNo()-Math.max(...days);
   return 'Quiz: '+(n<=0?'আজ':`${n} দিন আগে`);
 }
-function view(){$('fstart').hidden=true;$('float').innerHTML='';$('floatwin').scrollTop=0}
+let inList=false,backTop=0;
+function view(){inList=false;$('fstart').hidden=true;$('float').innerHTML='';$('floatwin').scrollTop=0}
 function topicList(){
   const box=$('quiz');box.innerHTML='';
   if(!topics.length){el('p','এখনো কোনো প্রশ্ন নেই। Refresh করুন।','',null,box);return}
@@ -397,8 +398,9 @@ function topicView(){
 }
 // dashboard এর মতো scroll list: লাল প্রশ্ন বা alert box এর প্রশ্ন
 function listView(name,all,list,alerts){
-  view();
-  el('button','← ফিরে যান','go',topicView);
+  backTop=$('floatwin').scrollTop;
+  view();inList=true;
+  el('button','← ফিরে যান','go',goBack);
   el('p',alerts?`⚠️ ${name}: ${list.length}টা প্রশ্ন। সবুজ দিলে alert box থেকে সরে যাবে।`:`❌ ${name}: ${list.length}টা লাল প্রশ্ন।`);
   const box=el('div','','qlist');
   list.forEach(c=>{
@@ -428,6 +430,8 @@ function listView(name,all,list,alerts){
     paint();
   });
 }
+// list থেকে ফিরলে range এর পাতায়, আগের জায়গায়
+function goBack(){topicView();$('floatwin').scrollTop=backTop}
 // শুধু লাল প্রশ্ন দিয়েই quiz হয়
 const PAGE=5;
 let game=null;
@@ -510,7 +514,9 @@ $('playwin').onclose=()=>{
 };
 $('quizbtn').onclick=()=>{topicList();$('quizwin').showModal()};
 $('qclose').onclick=()=>$('quizwin').close();
-$('fclose').onclick=()=>$('floatwin').close();
+$('fclose').onclick=()=>inList?goBack():$('floatwin').close();
+// phone এর back button বা Esc
+$('floatwin').oncancel=e=>{if(inList){e.preventDefault();goBack()}};
 
 let notes=read('flashcard-notes',{}),noteKey='';
 function showNote(editing){
