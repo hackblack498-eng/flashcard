@@ -141,6 +141,17 @@ dialog .dhead .x{flex:none;width:42px;height:42px;padding:0;border-radius:50%;fo
 .end .acts{justify-content:center}
 #playwin .end button{flex:1;max-width:170px;padding:12px;border-radius:12px;font-weight:700}
 #playwin .end .yesgo{background:var(--red);border-color:var(--red);color:var(--card)}
+#playwin{width:100%;max-width:560px;margin:auto auto 0;max-height:88vh;max-height:88dvh;overflow-x:hidden;border-bottom:0;border-radius:26px 26px 0 0;padding:0 10px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -14px 50px #3d382d66}
+#playwin[open]{animation:sheet .38s cubic-bezier(.22,1,.36,1)}
+@keyframes sheet{from{transform:translateY(100%)}}
+.phead::before{content:"";display:block;width:44px;height:5px;margin:-4px auto 8px;border-radius:3px;background:var(--line)}
+#play{transition:transform .26s ease-in,opacity .26s ease-in}
+#play.out{transform:translateX(-45%);opacity:0;pointer-events:none}
+#play .row,#play .end{animation:enter .5s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i,0)*70ms)}
+@keyframes enter{from{transform:translateX(55%) scale(.96);opacity:0}}
+#playwin .row{min-height:58px}
+#playwin .track i{transition:width .4s ease}
+@media(prefers-reduced-motion:reduce){#playwin[open],#play .row,#play .end{animation:none}#play{transition:none}}
 </style>
 </head>
 <body>
@@ -354,9 +365,8 @@ function topicView(){
   today.disabled=!due.length;
   el('button',`Answer → Question Quiz (${red.length}টা লাল)`,'main',()=>start(red,true)).disabled=!red.length;
   const chosen=()=>red.filter(c=>sel.has(Math.floor(all.indexOf(c)/SIZE)));
-  const run=()=>start(chosen(),false),go=el('button','','main',run);
-  $('fstart').onclick=run;
-  const count=()=>{const n=chosen().length;go.textContent=`Mark করা অংশের Quiz (${n}টা লাল)`;go.hidden=$('fstart').hidden=!n};
+  $('fstart').onclick=()=>start(chosen(),false);
+  const count=()=>{const n=chosen().length;$('fstart').hidden=!n};
   for(let i=0;i<all.length;i+=SIZE){
     const k=i/SIZE,part=all.slice(i,i+SIZE),r=part.filter(isRed),often=r.filter(c=>misses(c)>=2);
     const name=`${i+1} – ${i+part.length}`;
@@ -417,10 +427,10 @@ function commit(){
   write('flashcard-quizlog',log);write('flashcard-marks',marks);update();
 }
 function page(){
-  const box=$('play');box.innerHTML='';$('playwin').scrollTop=0;status();
+  const box=$('play');box.classList.remove('out');box.innerHTML='';$('playwin').scrollTop=0;status();
   part().forEach((c,i)=>{
     const q=c[0],front=game.reverse?full(c):q,back=game.reverse?q:full(c);
-    const row=el('div','','row',null,box);
+    const row=el('div','','row',null,box);row.style.setProperty('--i',i);
     const circle=(v,color,label)=>{
       const b=el('button','','mark',()=>{
         game.picks[q]=v;row.className='row '+v;
@@ -440,7 +450,12 @@ function page(){
   });
 }
 function next(){
-  commit();game.at+=PAGE;
+  commit();
+  $('play').classList.add('out');
+  game.timer=setTimeout(show,matchMedia('(prefers-reduced-motion:reduce)').matches?0:260);
+}
+function show(){
+  $('play').classList.remove('out');game.at+=PAGE;
   if(game.at<game.cards.length){page();return}
   const box=$('play'),wrong=game.wrong,reverse=game.reverse;
   box.innerHTML='';$('pbar').style.width='100%';$('pstep').textContent='Round শেষ';
