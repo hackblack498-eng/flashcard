@@ -152,6 +152,11 @@ dialog .dhead .x{flex:none;width:42px;height:42px;padding:0;border-radius:50%;fo
 #playwin .row{min-height:58px}
 #playwin .track i{transition:width .4s ease}
 @media(prefers-reduced-motion:reduce){#playwin[open],#play .row,#play .end{animation:none}#play{transition:none}}
+.qlist .row{margin-top:8px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#floatwin #float .qlist .mark{background:none;border:0;border-radius:0;padding:0}
+#floatwin #float .qlist .q{background:none;border:0;border-inline:1px solid var(--line);border-radius:0;padding:12px 10px}
+#floatwin #float .range .reds{min-width:54px;min-height:42px;padding:6px 8px;border:2px solid var(--red);background:var(--redbg)}
+#floatwin #float .range .reds:disabled{border-color:var(--line);background:var(--line);color:var(--muted)}
 </style>
 </head>
 <body>
@@ -380,13 +385,48 @@ function topicView(){
     if(!r.length)sel.delete(k);
     c.onchange=()=>{c.checked?sel.add(k):sel.delete(k);count()};
     pick.append(c,`${i+1}–${i+part.length}`);
-    el('span',`❌${r.length}`,'reds',null,box);
+    const reds=el('button',`❌${r.length}`,'reds',()=>listView(name,all,r,false),box);
+    reds.disabled=!r.length;
+    reds.setAttribute('aria-label',`লাল প্রশ্ন: ${r.length}টা`);
     el('small',ago(part),'',null,box);
-    const warn=el('button',`⚠️ ${often.length}`,'warn',()=>start(often,false,'alert'),box);
+    const warn=el('button',`⚠️ ${often.length}`,'warn',()=>listView(name,all,often,true),box);
     warn.disabled=!often.length;
     warn.setAttribute('aria-label',`বারবার ভুল হওয়া প্রশ্ন: ${often.length}টা`);
   }
   count();
+}
+// dashboard এর মতো scroll list: লাল প্রশ্ন বা alert box এর প্রশ্ন
+function listView(name,all,list,alerts){
+  view();
+  el('button','← ফিরে যান','go',topicView);
+  el('p',alerts?`⚠️ ${name}: ${list.length}টা প্রশ্ন। সবুজ দিলে alert box থেকে সরে যাবে।`:`❌ ${name}: ${list.length}টা লাল প্রশ্ন।`);
+  const box=el('div','','qlist');
+  list.forEach(c=>{
+    const q=c[0],old=log[q]&&{...log[q]};
+    const row=el('div','','row',null,box);
+    const paint=()=>{
+      const m=marks[q];
+      row.className='row '+(m||'');
+      row.children[0].setAttribute('aria-pressed',m==='no');
+      row.children[2].setAttribute('aria-pressed',m==='yes');
+    };
+    const circle=(v,color,label)=>{
+      const b=el('button','','mark',()=>{
+        marks[q]=marks[q]===v?'':v;
+        // alert list: সবুজ দিলে সরবে, ভুল করে চাপলে আবার চাপলে ফিরে আসবে
+        if(alerts){log[q]=marks[q]==='yes'?{...old,alert:false,miss:0}:{...old};write('flashcard-quizlog',log)}
+        write('flashcard-marks',marks);update();paint();
+      },row);
+      b.style.setProperty('--c',`var(--${color})`);b.setAttribute('aria-label',label);
+      el('span','','',null,b);
+    };
+    circle('no','red','পারি না');
+    const mid=el('button','','q',()=>{ans.hidden=!ans.hidden;mid.setAttribute('aria-expanded',!ans.hidden)},row);
+    el('b',`${all.indexOf(c)+1}. ${q}`,'',null,mid);
+    const ans=el('span',full(c),'a',null,mid);ans.hidden=true;mid.setAttribute('aria-expanded','false');
+    circle('yes','green','পারি');
+    paint();
+  });
 }
 // শুধু লাল প্রশ্ন দিয়েই quiz হয়
 const PAGE=5;
@@ -395,7 +435,7 @@ function start(list,reverse,mode=''){
   const pool=mode?list:list.filter(isRed);
   if(!pool.length)return;
   game={cards:shuffle([...pool]),reverse,mode,at:0,picks:{},yes:0,wrong:[],timer:0};
-  $('ptitle').textContent=`${topic} · ${mode==='alert'?'⚠️ Alert':mode==='practice'?'Practice (count হবে না)':reverse?'Answer → Question':'Quiz'}`;
+  $('ptitle').textContent=`${topic} · ${mode==='practice'?'Practice (count হবে না)':reverse?'Answer → Question':'Quiz'}`;
   if(!$('playwin').open)$('playwin').showModal();
   page();
 }
@@ -415,10 +455,8 @@ function commit(){
     if(v==='no')game.wrong.push(c);else game.yes++;
     // retry round শুধু practice, কিছুই জমা হয় না
     if(game.mode==='practice')return;
-    const rec=log[q]||{miss:0};marks[q]=v;
-    if(game.mode!=='alert')rec.day=dayNo();
+    const rec=log[q]||{miss:0};rec.day=dayNo();marks[q]=v;
     if(v==='no'){rec.miss++;if(rec.miss>=2)rec.alert=true}
-    else if(game.mode==='alert'){rec.alert=false;rec.miss=0}
     log[q]=rec;
   });
   game.picks={};
@@ -461,7 +499,7 @@ function show(){
   el('b',wrong.length?`${wrong.length}টা ভুল হয়েছে`:'সবগুলো পেরেছেন 🎉','big',null,end);
   el('p',wrong.length?'শুধু ভুল গুলো আবার দেবেন?':mode==='practice'?'Practice শেষ। কিছুই count হয়নি।':`${game.cards.length}টা প্রশ্নই সবুজ হলো।`,'',null,end);
   const acts=el('div','','acts',null,end);
-  if(wrong.length)el('button','Start','yesgo',()=>start(wrong,reverse,mode==='alert'?'alert':'practice'),acts);
+  if(wrong.length)el('button','Start','yesgo',()=>start(wrong,reverse,'practice'),acts);
   el('button','Close','nogo',()=>$('playwin').close(),acts);
 }
 $('pclose').onclick=()=>$('playwin').close();
