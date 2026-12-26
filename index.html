@@ -42,7 +42,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
 #quizbtn{grid-column:1/-1;background:var(--ink);border-color:var(--ink);color:#fff}
 #reset.sure{background:var(--red);border-color:var(--red);color:#fff}
 .a{display:flex;gap:10px;align-items:flex-start;margin-top:8px;padding:8px 10px;border:1px solid #9fd8bd;border-radius:10px;background:#e6f7ee;color:#075e3b;font-weight:700;font-size:18px}
-.a::before{content:"=";flex:none;width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;line-height:1}
+.a::before{content:"→";flex:none;width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;line-height:1}
 #quiz .opt{display:block;width:100%;text-align:left;margin-top:8px;padding:12px;border:2px solid var(--line);border-radius:10px;background:var(--card);font-weight:600}
 #quiz .opt.ok{border-color:var(--green);background:#e6f7ee}
 #quiz .opt.bad{border-color:var(--red);background:var(--redbg)}
@@ -92,7 +92,7 @@ const SHEET_LINK='https://docs.google.com/spreadsheets/d/e/2PACX-1vSbE14Wcj9FZua
 const $=id=>document.getElementById(id);
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let topics=read('flashcard-sheet2',[]),marks=read('flashcard-marks',{}),cur=read('flashcard-topic',0),only=false,cards=[];
+let topics=read('flashcard-sheet3',[]),marks=read('flashcard-marks',{}),cur=read('flashcard-topic',0),only=false,cards=[];
 
 function parseCSV(text){
   const rows=[];let row=[],cell='',quoted=false;
@@ -113,11 +113,11 @@ function parseCSV(text){
 }
 const keyOf=x=>x.t+'|'+x.s;
 function toTopics(rows){
-  const out=[];let topic='Topic 1',sub='';
+  const out=[];let topic='Topic 1';
   rows.forEach(([t,s,q,a,e],i)=>{
     if(i===0&&/^(topic|টপিক)/i.test(t))return;
-    if(t&&t!==topic){topic=t;sub=''}
-    if(s)sub=s;
+    if(t)topic=t;
+    const sub=s||'';
     if(!q||!a)return;
     let x=out.find(o=>o.t===topic&&o.s===sub);
     if(!x)out.push(x={t:topic,s:sub,cards:[]});
@@ -126,8 +126,7 @@ function toTopics(rows){
   const list=[];
   [...new Set(out.map(x=>x.t))].forEach(t=>{
     const subs=out.filter(x=>x.t===t);
-    if(subs.length>1)subs.forEach(x=>x.s=x.s||'অন্যান্য');
-    if(subs.length>1||subs[0].s)list.push({t,s:'',all:true,cards:subs.flatMap(x=>x.cards)});
+    list.push({t,s:'',all:true,cards:subs.flatMap(x=>x.cards)});
     list.push(...subs);
   });
   return list;
@@ -199,7 +198,7 @@ function render(){
     const t=document.createElement('b'),ans=document.createElement('span');
     t.textContent=`${i+1}. ${q}`;ans.className='a';ans.hidden=true;
     const txt=document.createElement('span');txt.textContent=a;
-    if(e){const eq=document.createElement('i');eq.className='eq';eq.textContent='=';txt.append(eq,e)}
+    if(e){const eq=document.createElement('i');eq.className='eq';eq.textContent='→';txt.append(eq,e)}
     ans.append(txt);
     mid.append(t,ans);
     mid.onclick=()=>{ans.hidden=!ans.hidden;mid.setAttribute('aria-expanded',!ans.hidden)};
@@ -221,7 +220,7 @@ async function refresh(){
     topics=data;
     const i=topics.findIndex(t=>keyOf(t)===name);
     if(i>=0)cur=i;
-    write('flashcard-sheet2',topics);render();msg.textContent='';
+    write('flashcard-sheet3',topics);render();msg.textContent='';
   }catch(e){msg.textContent='Sheet থেকে আনা যায়নি। Internet আর link দেখে আবার Refresh করুন।'}
 }
 $('refresh').onclick=refresh;
@@ -235,7 +234,7 @@ $('reset').onclick=()=>{
 };
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function el(tag,text,cls,click,box){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(click)e.onclick=click;(box||$('quiz')).appendChild(e);return e}
-const full=c=>c[2]?`${c[1]} = ${c[2]}`:c[1];
+const full=c=>c[2]?`${c[1]} → ${c[2]}`:c[1];
 let picked=new Set(),onlyRed=false,limit=20;
 function setup(){
   $('quiz').innerHTML='';
@@ -247,7 +246,7 @@ function setup(){
     const l=el('label',''),c=document.createElement('input');
     c.type='checkbox';c.checked=picked.has(keyOf(x));
     c.onchange=()=>c.checked?picked.add(keyOf(x)):picked.delete(keyOf(x));
-    l.append(c,`${x.s||x.t} (${x.cards.length})`);
+    l.append(c,`${x.s||'All-এর অন্য প্রশ্ন'} (${x.cards.length})`);
   });
   const select=(list,val,set)=>{const s=el('select','');list.forEach(([v,t])=>s.add(new Option(t,v)));s.value=val;s.onchange=()=>set(+s.value)};
   select([[0,'সব প্রশ্ন'],[1,'শুধু লাল প্রশ্ন']],+onlyRed,v=>onlyRed=!!v);
