@@ -176,15 +176,26 @@ dialog .dhead .x{flex:none;width:42px;height:42px;padding:0;border-radius:50%;fo
 #sgrid .nums .g{background:var(--green);border-color:var(--green);color:#fff}
 #sgrid .nums .r{background:var(--red);border-color:var(--red);color:#fff}
 @media(prefers-reduced-motion:reduce){#subwin[open]{animation:none}#sgrid{scroll-behavior:auto}#sgrid button{transition:none}}
+/* header icons + 2 column topics */
+header{gap:6px}
+header #home,header #help,header #quizbtn,header #refresh{flex:none;width:34px;height:34px;padding:0;border-radius:50%;font-size:16px;line-height:1}
+header #refresh{font-size:20px}
+#topics{grid-template-columns:repeat(2,minmax(0,1fr))}
+#topics h2{grid-column:1/-1}
+#topics button{display:flex;flex-direction:column;justify-content:space-between;padding:8px 10px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;min-width:0}
+#topics .top{flex:1;flex-direction:column;gap:2px}
+#topics .pct{font-size:12px}
+#floatwin #float .green{display:block;width:100%;margin-top:10px;padding:13px;border-radius:12px;font-weight:700;background:var(--green);border-color:var(--green);color:#fff}
+#floatwin #float .green:disabled{background:var(--line);border-color:var(--line);color:var(--muted)}
 </style>
 </head>
 <body>
 <main>
-<header><div class="title"><h1 id="title">Flashcard</h1><span id="sub"></span></div><button id="home" aria-label="একদম উপরে যান">🏠</button><button id="refresh">Refresh</button><button id="help" aria-label="Help: পড়ার নোট">?</button></header>
+<header><div class="title"><h1 id="title">Flashcard</h1><span id="sub"></span></div><button id="home" aria-label="একদম উপরে যান">🏠</button><button id="help" aria-label="Help: পড়ার নোট">?</button><button id="quizbtn" aria-label="Quiz">📝</button><button id="refresh" aria-label="Refresh" title="Refresh">↻</button></header>
 <p id="msg" aria-live="polite"></p>
 <div class="box"><div id="topics"></div></div>
 <div id="subbar"><div id="subfix"></div><div id="subs"></div></div>
-<div class="box tools"><span id="score" aria-live="polite"></span><button id="only" aria-pressed="false" aria-label="শুধু লাল গুলো">❌</button><button id="reset" aria-label="নতুন করে শুরু">🔄</button><button id="quizbtn">📝 Quiz</button></div>
+<div class="box tools"><span id="score" aria-live="polite"></span><button id="only" aria-pressed="false" aria-label="শুধু লাল গুলো">❌</button><button id="reset" aria-label="নতুন করে শুরু">🔄</button></div>
 <div id="list"></div>
 </main>
 <dialog id="quizwin"><div class="dhead"><span>📝 Quiz</span><button id="qclose" class="x" aria-label="বন্ধ করুন">✕</button></div><div id="quiz"></div></dialog>
@@ -429,6 +440,8 @@ function topicView(){
   const text=due.length?`Today's Revision (${due.length} Questions)`:done?"Today's Revision Complete ✅":'আজ কোনো Revision বাকি নেই 🎉';
   el('button',text,'today',()=>start(dueToday(all),false,'today')).disabled=!due.length;
   el('button',`Answer → Question Quiz (${red.length}টা লাল)`,'main',()=>start(red,true)).disabled=!red.length;
+  const green=all.filter(c=>marks[c[0]]==='yes');
+  el('button',`✅ সবুজ প্রশ্ন Quiz (${green.length}টা)`,'green',()=>start(green,false,'green')).disabled=!green.length;
   const chosen=()=>red.filter(c=>sel.has(Math.floor(all.indexOf(c)/SIZE)));
   $('fstart').onclick=()=>start(chosen(),false);
   const count=()=>{const n=chosen().length;$('fstart').hidden=!n};
@@ -493,7 +506,7 @@ function start(list,reverse,mode=''){
   const pool=mode?list:list.filter(isRed);
   if(!pool.length)return;
   game={cards:shuffle([...pool]),reverse,mode,at:0,picks:{},yes:0,wrong:[],timer:0};
-  $('ptitle').textContent=`${topic} · ${mode==='practice'?'Practice (count হবে না)':mode==='today'?"Today's Revision":reverse?'Answer → Question':'Quiz'}`;
+  $('ptitle').textContent=`${topic} · ${mode==='practice'?'Practice (count হবে না)':mode==='today'?"Today's Revision":mode==='green'?'সবুজ প্রশ্ন Quiz':reverse?'Answer → Question':'Quiz'}`;
   if(!$('playwin').open)$('playwin').showModal();
   page();
 }
@@ -516,7 +529,7 @@ function commit(){
     const rec=log[q]||{miss:0};rec.day=dayNo();marks[q]=v;
     if(v==='no'){rec.miss++;if(rec.miss>=2)rec.alert=true}
     log[q]=rec;
-    schedule(q,v==='yes');
+    if(game.mode!=='green'||v==='no'||srs[q])schedule(q,v==='yes');
   });
   game.picks={};
   write('flashcard-quizlog',log);write('flashcard-marks',marks);write('flashcard-srs',srs);update();
