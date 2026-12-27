@@ -185,8 +185,8 @@ header #refresh{font-size:20px}
 #topics button{display:flex;flex-direction:column;justify-content:space-between;padding:8px 10px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;min-width:0}
 #topics .top{flex:1;flex-direction:column;gap:2px}
 #topics .pct{font-size:12px}
-#floatwin #float .green{display:block;width:100%;margin-top:10px;padding:13px;border-radius:12px;font-weight:700;background:var(--green);border-color:var(--green);color:#fff}
-#floatwin #float .green:disabled{background:var(--line);border-color:var(--line);color:var(--muted)}
+#floatwin #float .main.pickg{background:var(--green);border-color:var(--green)}
+#floatwin #float .main.pickg:disabled{background:var(--line);border-color:var(--line)}
 </style>
 </head>
 <body>
@@ -420,7 +420,7 @@ function dueToday(list){
   });
 }
 function ago(list){
-  const days=list.map(c=>log[c[0]]&&log[c[0]].day).filter(Boolean);
+  const days=list.map(c=>log[c[0]]&&Math.max(log[c[0]].day||0,log[c[0]].seen||0)).filter(Boolean);
   if(!days.length)return 'Quiz: —';
   const n=dayNo()-Math.max(...days);
   return 'Quiz: '+(n<=0?'আজ':`${n} দিন আগে`);
@@ -440,18 +440,15 @@ function topicView(){
   const text=due.length?`Today's Revision (${due.length} Questions)`:done?"Today's Revision Complete ✅":'আজ কোনো Revision বাকি নেই 🎉';
   el('button',text,'today',()=>start(dueToday(all),false,'today')).disabled=!due.length;
   el('button',`Answer → Question Quiz (${red.length}টা লাল)`,'main',()=>start(red,true)).disabled=!red.length;
-  const green=all.filter(c=>marks[c[0]]==='yes');
-  el('button',`✅ সবুজ প্রশ্ন Quiz (${green.length}টা)`,'green',()=>start(green,false,'green')).disabled=!green.length;
-  const chosen=()=>red.filter(c=>sel.has(Math.floor(all.indexOf(c)/SIZE)));
-  $('fstart').onclick=()=>start(chosen(),false);
+  const chosen=()=>all.filter(c=>sel.has(Math.floor(all.indexOf(c)/SIZE)));
+  $('fstart').onclick=()=>chooseView(chosen());
   const count=()=>{const n=chosen().length;$('fstart').hidden=!n};
   for(let i=0;i<all.length;i+=SIZE){
     const k=i/SIZE,part=all.slice(i,i+SIZE),r=part.filter(isRed),often=part.filter(isAlert);
     const name=`${i+1} – ${i+part.length}`;
     const box=el('div','','range');
     const pick=el('label','','pick',null,box),c=document.createElement('input');
-    c.type='checkbox';c.checked=sel.has(k)&&r.length>0;c.disabled=!r.length;
-    if(!r.length)sel.delete(k);
+    c.type='checkbox';c.checked=sel.has(k);
     c.onchange=()=>{c.checked?sel.add(k):sel.delete(k);count()};
     pick.append(c,`${i+1}–${i+part.length}`);
     const reds=el('button',`❌${r.length}`,'reds',()=>listView(name,all,r,false),box);
@@ -463,6 +460,15 @@ function topicView(){
     warn.setAttribute('aria-label',`বারবার ভুল হওয়া প্রশ্ন: ${often.length}টা`);
   }
   count();
+}
+// বাছাই করা range থেকে কোন প্রশ্নে quiz: লাল, সবুজ না সব
+function chooseView(list){
+  backTop=$('floatwin').scrollTop;
+  view();inList=true;
+  el('p',`বাছাই করা ${list.length}টা প্রশ্ন। কোনগুলোর উপর quiz দেবেন?`);
+  [['❌ লাল প্রশ্ন','main',list.filter(isRed)],['✅ সবুজ প্রশ্ন','main pickg',list.filter(c=>marks[c[0]]==='yes')],['📚 সব প্রশ্ন','today',list]].forEach(([name,cls,qs])=>{
+    el('button',`${name} (${qs.length}টা)`,cls,()=>start(qs,false,'range')).disabled=!qs.length;
+  });
 }
 // dashboard এর মতো scroll list: লাল প্রশ্ন বা alert box এর প্রশ্ন
 function listView(name,all,list,alerts){
@@ -506,7 +512,7 @@ function start(list,reverse,mode=''){
   const pool=mode?list:list.filter(isRed);
   if(!pool.length)return;
   game={cards:shuffle([...pool]),reverse,mode,at:0,picks:{},yes:0,wrong:[],timer:0};
-  $('ptitle').textContent=`${topic} · ${mode==='practice'?'Practice (count হবে না)':mode==='today'?"Today's Revision":mode==='green'?'সবুজ প্রশ্ন Quiz':reverse?'Answer → Question':'Quiz'}`;
+  $('ptitle').textContent=`${topic} · ${mode==='practice'?'Practice (count হবে না)':mode==='today'?"Today's Revision":mode==='range'?'বাছাই করা Quiz':reverse?'Answer → Question':'Quiz'}`;
   if(!$('playwin').open)$('playwin').showModal();
   page();
 }
@@ -526,10 +532,13 @@ function commit(){
     if(v==='no')game.wrong.push(c);else game.yes++;
     // retry round শুধু practice, কিছুই জমা হয় না
     if(game.mode==='practice')return;
-    const rec=log[q]||{miss:0};rec.day=dayNo();marks[q]=v;
+    const rec=log[q]||{miss:0};
+    // বাছাই করা quiz: সবুজ → লাল হলেই বদলাবে; লাল → সবুজ বা নতুন প্রশ্নের mark বদলাবে না
+    if(game.mode==='range'&&!(v==='no'&&(marks[q]==='yes'||marks[q]==='no'))){rec.seen=dayNo();log[q]=rec;return}
+    rec.day=dayNo();marks[q]=v;
     if(v==='no'){rec.miss++;if(rec.miss>=2)rec.alert=true}
     log[q]=rec;
-    if(game.mode!=='green'||v==='no'||srs[q])schedule(q,v==='yes');
+    schedule(q,v==='yes');
   });
   game.picks={};
   write('flashcard-quizlog',log);write('flashcard-marks',marks);write('flashcard-srs',srs);update();
@@ -569,7 +578,7 @@ function show(){
   box.innerHTML='';$('pbar').style.width='100%';$('pstep').textContent='Round শেষ';
   const end=el('div','','end',null,box);
   el('b',wrong.length?`${wrong.length}টা ভুল হয়েছে`:'সবগুলো পেরেছেন 🎉','big',null,end);
-  el('p',wrong.length?'শুধু ভুল গুলো আবার দেবেন?':mode==='practice'?'Practice শেষ। কিছুই count হয়নি।':`${game.cards.length}টা প্রশ্নই সবুজ হলো।`,'',null,end);
+  el('p',wrong.length?'শুধু ভুল গুলো আবার দেবেন?':mode==='practice'?'Practice শেষ। কিছুই count হয়নি।':mode==='range'?`${game.cards.length}টা প্রশ্নই পেরেছেন।`:`${game.cards.length}টা প্রশ্নই সবুজ হলো।`,'',null,end);
   const acts=el('div','','acts',null,end);
   if(wrong.length)el('button','Start','yesgo',()=>start(wrong,reverse,'practice'),acts);
   el('button','Close','nogo',()=>$('playwin').close(),acts);
