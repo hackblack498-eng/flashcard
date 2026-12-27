@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Job Payment Tracker</title>
+<script>try{var __p=parent.document.documentElement.getAttribute('data-theme');document.documentElement.setAttribute('data-theme',__p==='dark'?'dark':'light')}catch(e){document.documentElement.setAttribute('data-theme','light')}</script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#667085;--bd:#e0e3e8;--ac:#1d6fd8;--ac2:#fff;--dg:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--card:#1e2328;--tx:#eceff3;--mu:#98a2b3;--bd:#323941;--ac:#5aa2ff;--ac2:#0b1220;--dg:#ff7b6b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171b;--card:#1e2328;--tx:#eceff3;--mu:#98a2b3;--bd:#323941;--ac:#5aa2ff;--ac2:#0b1220;--dg:#ff7b6b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{color:var(--mu);margin:0 0 18px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px}
+label{display:block;font-size:13px;color:var(--mu);margin:0 0 4px}
+input,textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:76px;resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:-1px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr}}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.p{background:var(--ac);color:var(--ac2);border-color:var(--ac);font-weight:600}
+button.d{color:var(--dg)}
+.bar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.bar input{max-width:260px}
+.cnt{font-size:14px;color:var(--mu)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+@media(max-width:1400px){table{min-width:1250px}}
+tr.ok td{background:rgba(46,160,67,.18)}
+tr.no td{background:rgba(220,53,69,.18)}
+td.stc button{display:block;width:100%;margin:0 0 4px;padding:4px 8px;font-size:12px}
+td.stc button.on-attend{background:#2ea043;border-color:#2ea043;color:#fff}
+td.stc button.on-miss{background:#dc3545;border-color:#dc3545;color:#fff}
+th,td{text-align:left;padding:8px 5px;border-bottom:1px solid var(--bd);vertical-align:middle}
+th{color:var(--mu);font-weight:600;font-size:12px;text-transform:uppercase}
+td.m{font-family:ui-monospace,Menlo,Consolas,monospace}
+td input.n{width:62px;padding:6px}
+td input.dt{width:128px;padding:6px}
+td input.ln{width:140px;padding:6px 8px;margin:0 0 4px;display:block}
+td a{color:var(--ac);word-break:break-all}
+td button{padding:4px 8px;font-size:12px}
+.msg{font-size:13px;margin-top:8px;min-height:18px;color:var(--mu)}
+.empty{text-align:center;color:var(--mu);padding:20px}
+th select{display:block;width:100%;min-width:92px;margin-top:5px;padding:4px 5px;font:inherit;font-size:12px;font-weight:500;text-transform:none;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);cursor:pointer}
+mark{background:#ffd54a;color:#1b1f24;border-radius:3px;padding:0 2px;font-weight:600}
+input.hl-in{background:#ffd54a;color:#1b1f24;font-weight:600}
+th select:focus{outline:2px solid var(--ac);outline-offset:-1px}
+@media(max-width:700px){table,table tbody,table tr,table td{display:block;min-width:0;width:100%}table{min-width:0}thead,thead tr{display:flex;gap:8px;width:100%}thead th{display:none;border:0;flex:1}thead th:nth-child(5),thead th:nth-child(11){display:block}tbody tr{border:1px solid var(--bd);border-radius:10px;margin-bottom:12px;overflow:hidden}tbody td{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:0;padding:5px 10px}tbody td::before{color:var(--mu);font-size:12px;width:80px;flex:none}td.stc button{display:inline-block;width:auto}td.empty::before{content:none}tbody td:nth-child(1)::before{content:"SL"}tbody td:nth-child(2)::before{content:"Post of"}tbody td:nth-child(3)::before{content:"Grade"}tbody td:nth-child(4)::before{content:"টি"}tbody td:nth-child(5)::before{content:"Post"}tbody td:nth-child(6)::before{content:"User ID"}tbody td:nth-child(7)::before{content:"Password"}tbody td:nth-child(8)::before{content:"Date"}tbody td:nth-child(9)::before{content:"Link"}tbody td:nth-child(10)::before{content:"Exam date"}tbody td:nth-child(11)::before{content:"Status"}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Job Payment Tracker</h1>
+<p class="sub">কোন কোন সার্কুলারের আবেদন ফি পেমেন্ট করেছেন তার তালিকা</p>
+
+<div class="card">
+<label for="sms">SMS এখানে paste করুন (Post, Post of, User ID, Password auto পূরণ হবে)</label>
+<textarea id="sms" placeholder="Congrats! ... payment completed for Auditor of CGA through . User: ... and Pass: ..."></textarea>
+<div class="msg" id="smsMsg"></div>
+
+<div class="grid">
+<div><label for="org">Post of</label><input id="org" placeholder="NSD"></div>
+<div><label for="post">Post</label><input id="post" placeholder="Accountant"></div>
+<div><label for="uid">User ID</label><input id="uid" autocomplete="off" placeholder="37S5MDHX"></div>
+<div><label for="pass">Password</label><input id="pass" autocomplete="off" placeholder="1DTCGMEW"></div>
+</div>
+<div class="row">
+<button class="p" id="save">Save করুন</button>
+<button id="clear">ঘর খালি করুন</button>
+</div>
+</div>
+
+<div class="card">
+<div class="bar">
+<span class="cnt" id="cnt"></span>
+<input id="q" placeholder="খুঁজুন (post, organization, ID)">
+</div>
+<div class="scroll"><table>
+<thead><tr><th>SL</th><th>Post of</th><th>Grade</th><th>টি</th><th>Post<select id="fPost" aria-label="Post filter"></select></th><th>User ID</th><th>Password</th><th>Date</th><th>Link</th><th>Exam date</th><th>Status<select id="fStatus" aria-label="Status filter"><option value="">সব</option><option value="attend">Attend</option><option value="miss">Miss</option><option value="none">কোনোটি নয়</option></select></th><th></th></tr></thead>
+<tbody id="tb"></tbody>
+</table></div>
+<div class="row"><button class="p" id="pack">ডেটাসহ HTML download</button><button id="csv">CSV download</button><label for="imp">CSV থেকে ডেটা আনুন</label><input type="file" id="imp" accept=".csv,text/csv"></div>
+<div class="msg">ডেটা শুধু আপনার এই browser-এই সংরক্ষিত থাকে।</div>
+</div>
+</div>
+
+<script type="application/json" id="baked">{"at": 1798379376064, "items": [{"id": 1795788316609, "org": "CGA", "grade": "14", "ti": "400", "post": "Auditor", "uid": "6A3GUEHN", "pass": "J947922T", "date": "2026-11-27", "sl": "22", "link": "https://cga.teletalk.com.bd/", "linkName": "", "status": ""}, {"id": 1797570032908, "org": "DPE", "grade": "", "ti": "", "post": "Assistant Teacher", "uid": "NMAE9CHQ", "pass": "DXKPBSCFRO", "date": "2025-12-31", "sl": "35", "status": "miss"}, {"id": 1797570092451, "org": "IPHQ", "grade": "", "ti": "", "post": "Office Assistant cum Computer Typist", "uid": "2F3Z8EGW", "pass": "WWT45DJM", "date": "2026-01-02", "sl": "45", "status": "miss"}, {"id": 1797570160286, "org": "CWASA", "grade": "", "ti": "", "post": "Revenue Supervisor", "uid": "DWY3BZS6", "pass": "Y772686C", "date": "2026-01-09", "sl": "24", "status": ""}, {"id": 1797570190287, "org": "DOGA", "grade": "", "ti": "", "post": "Office Assistant Cum Computer Typist", "uid": "MUKA9NJW", "pass": "SYTSENDW", "date": "2026-01-16", "sl": "34"}, {"id": 1797570232132, "org": "NIBPS", "grade": "", "ti": "", "post": "Office Assistant Cum Computer Typist", "uid": "CW8YLSX2", "pass": "RRP9WHRA", "date": "2025-12-30", "sl": "48"}, {"id": 1797570663820, "org": "CAAB", "grade": "", "ti": "", "post": "Accounts Assistant", "uid": "PS692MZ7", "pass": "O995776N", "date": "2026-12-18", "sl": "18"}, {"id": 1797570768370, "org": "CGA", "grade": "", "ti": "", "post": "Junior Auditor", "uid": "NCT8LJSV", "pass": "R834899O", "date": "2026-12-18", "sl": "23"}, {"id": 1797570791668, "org": "BFIDC", "grade": "", "ti": "", "post": "Upper Division Assistant (Accounts)", "uid": "9EXARPKV", "pass": "R377554X", "date": "2026-12-18", "sl": "9"}, {"id": 1797570806376, "org": "BBAL12", "grade": "", "ti": "", "post": "Ground Service Assistant", "uid": "R86GYTLQ", "pass": "QBNYMOZS", "date": "2026-12-18", "sl": "7"}, {"id": 1797570814018, "org": "TZC", "grade": "", "ti": "", "post": "Office Assistant Cum-Computer Typist", "uid": "CFY27VPK", "pass": "9D86RLAR", "date": "2026-12-05", "sl": "53", "status": "attend", "exam": "2026-12-05"}, {"id": 1797570864059, "org": "CAG", "grade": "", "ti": "", "post": "JUNIOR AUDITOR", "uid": "LK9WCS4Z", "pass": "L956293K", "date": "2026-12-18", "sl": "20"}, {"id": 1797570882819, "org": "NSD", "grade": "", "ti": "", "post": "Accountant", "uid": "37S5MDHX", "pass": "1DTCGMEW", "date": "2026-12-18", "sl": "49"}, {"id": 1797570894943, "org": "APSCL", "grade": "", "ti": "", "post": "Junior Assistant Cum Computer Operator", "uid": "CQSX6AGZ", "pass": "V836426Q", "date": "2026-12-10", "sl": "1"}, {"id": 1797570905160, "org": "BPS", "grade": "", "ti": "", "post": "Assistant Security Inspector", "uid": "3T7CDBS9", "pass": "O538372G", "date": "2026-12-18", "sl": "15"}, {"id": 1797570911666, "org": "BHTPA", "grade": "", "ti": "", "post": "Accountant", "uid": "67TANQYJ", "pass": "RPDQWTJ9", "date": "2026-12-18", "sl": "10"}, {"id": 1797570923480, "org": "DAM", "grade": "", "ti": "", "post": "Office Assistant-Cum-Computer Typist", "uid": "5BYCLXGR", "pass": "6BLTWTKL", "date": "2026-12-18", "sl": "25"}, {"id": 1797570960762, "org": "DGBPO", "grade": "", "ti": "", "post": "Inspector", "uid": "M8VGETDR", "pass": "L222636X", "date": "2026-12-18", "sl": "28"}, {"id": 1797602220366, "org": "DDMR", "grade": "", "ti": "", "post": "Office Assistant-Cum-Computer Typist", "uid": "LJC42ARB", "pass": "F688KZXS", "date": "2026-12-18", "sl": "27"}, {"id": 1797602246351, "org": "CDB", "grade": "", "ti": "", "post": "Upper Division Assistant", "uid": "9LD84HQF", "pass": "BXVQEMBM", "date": "2026-12-18", "sl": "21", "status": "attend"}, {"id": 1797602294298, "org": "BEPZA", "grade": "", "ti": "", "post": "Office Assistant-Cum- Computer Operator", "uid": "DVFRUGNC", "pass": "I383384F", "date": "2026-12-18", "sl": "8"}, {"id": 1797602304456, "org": "BMEB", "grade": "", "ti": "", "post": "Office Assistant Cum Computer Typist", "uid": "5XJ9ELTS", "pass": "G365497P", "date": "2026-12-18", "sl": "13"}, {"id": 1797602364257, "org": "DOF", "grade": "", "ti": "", "post": "Office Shohokari-cum-Computer Mudrakkhorik", "uid": "GYFH3E8P", "pass": "72M28AYZ", "date": "2026-12-18", "sl": "33"}, {"id": 1797602435842, "org": "Police", "grade": "", "ti": "", "post": "Sergeant", "uid": "SEXNLURYNL", "pass": "B233221I", "date": "2026-12-18", "sl": "50"}, {"id": 1797602459109, "org": "BARI", "grade": "", "ti": "", "post": "Office Assistant-Cum-Computer Typist", "uid": "RN35BSCT", "pass": "T476384W", "date": "2026-12-18", "sl": "5"}, {"id": 1797602466478, "org": "GSB", "grade": "", "ti": "", "post": "Steno-Typist-Cum-Computer Operator", "uid": "MRCWJASN", "pass": "MAMTNSFR", "date": "2026-12-18", "sl": "43", "status": "attend"}, {"id": 1797602473520, "org": "BBA", "grade": "", "ti": "", "post": "Data Entry Operator", "uid": "MTJH2N3G", "pass": "HXF5MWNF", "date": "2026-12-18", "sl": "6", "status": "attend"}, {"id": 1797602480086, "org": "BTB", "grade": "", "ti": "", "post": "Stenographer Cum-Computer Operator", "uid": "PZDK3WY9", "pass": "LUD84WEP", "date": "2026-12-18", "sl": "17", "status": "attend"}, {"id": 1797602487328, "org": "BAB", "grade": "", "ti": "", "post": "Office Assistant-Cum-Computer Typist", "uid": "4Y9NCM8H", "pass": "WFFVDPZJ", "date": "2026-12-18", "sl": "3"}, {"id": 1797602509340, "org": "FSCD", "grade": "", "ti": "", "post": "Office Assistant cum Computer Typist", "uid": "XURTFUCSZE", "pass": "L3213S", "date": "2026-12-18", "sl": "42"}, {"id": 1797602518852, "org": "GTCL", "grade": "", "ti": "", "post": "Cashier", "uid": "8HSD5VWM", "pass": "OI3N4QBS", "date": "2026-12-18", "sl": "44", "status": "attend"}, {"id": 1797602525554, "org": "BAEC", "grade": "", "ti": "", "post": "Computer Typist", "uid": "S6W8HNJK", "pass": "91KADWMB", "date": "2026-12-18", "sl": "4"}, {"id": 1797602532950, "org": "CABINET", "grade": "", "ti": "", "post": "Office Assistant Cum Computer Typist", "uid": "LNJX58FH", "pass": "MJWM3KZ5", "date": "2026-12-18", "sl": "19"}, {"id": 1797602612204, "org": "BJSCCR", "grade": "", "ti": "", "post": "Bench Assistant (CJM/CMM)", "uid": "7J6BXTDL", "pass": "DSBQMHFQ", "date": "2026-12-18", "sl": "11", "status": "attend"}, {"id": 1797602688702, "org": "MOWR", "grade": "", "ti": "", "post": "Office Assistant -Cum-Computer Typist", "uid": "J5RNP9WT", "pass": "AXWH9GRL", "date": "2026-12-18", "sl": "47"}, {"id": 1797602695636, "org": "AVUB", "grade": "", "ti": "", "post": "Data Entry Operator", "uid": "LQBCAFKH", "pass": "BAD9LNT6", "date": "2026-12-18", "sl": "2", "status": "attend"}, {"id": 1797602717519, "org": "KB", "grade": "", "ti": "", "post": "Data Entry Operator", "uid": "LDYEF8BP", "pass": "Z698732F", "date": "2026-12-18", "sl": "46"}, {"id": 1797602725704, "org": "DYD", "grade": "", "ti": "", "post": "Assistant Upazila Youth Development Officer", "uid": "H98FSKBA", "pass": "O993329O", "date": "2026-12-18", "sl": "41"}, {"id": 1797602739052, "org": "DSS", "grade": "", "ti": "", "post": "Field Supervisor", "uid": "DXRU65KNY", "pass": "GCVCHHGZ", "date": "2026-12-18", "sl": "37"}, {"id": 1797602778909, "org": "DSS", "grade": "", "ti": "", "post": "Office Assistant cum computer Typist (Permanent Revenue)", "uid": "DHNW2AT9K", "pass": "6AV4MXYV", "date": "2026-12-18", "sl": "38"}, {"id": 1797602801831, "org": "DNC", "grade": "", "ti": "", "post": "Sub-Inspector", "uid": "8XKBV6L7", "pass": "UEKGLRQQ", "date": "2026-12-18", "sl": "30"}, {"id": 1797602809479, "org": "RAJUK", "grade": "", "ti": "", "post": "Senior Accounts Assistant", "uid": "LHQW8T95", "pass": "Y273583R", "date": "2026-12-18", "sl": "52"}, {"id": 1797602816553, "org": "BNDCP", "grade": "", "ti": "", "post": "Upper Division Assistant", "uid": "X92CKZE5", "pass": "NE6PJ9ND", "date": "2026-12-18", "sl": "14", "status": "attend"}, {"id": 1797602824192, "org": "POWERGRID", "grade": "", "ti": "", "post": "Junior Accounts Assistant", "uid": "746BRX5C", "pass": "Q487555E", "date": "2026-12-18", "sl": "51"}, {"id": 1797602852084, "org": "DNCC", "grade": "", "ti": "", "post": "Revenue Supervisor", "uid": "FQA3PL2H", "pass": "XSDTD556", "date": "2026-12-18", "sl": "31"}, {"id": 1797602862158, "org": "DGJUTE", "grade": "", "ti": "", "post": "Accounts Assistant (Higher Scale)", "uid": "QW4K85C7", "pass": "ZZ51A5TP", "date": "2026-12-18", "sl": "29"}, {"id": 1797602871032, "org": "DPP", "grade": "", "ti": "", "post": "Office Assistant Cum Computer Typist", "uid": "2AV4YC5D", "pass": "CEBTJLBH", "date": "2026-12-18", "sl": "36", "status": "attend"}, {"id": 1797602878506, "org": "DCD", "grade": "", "ti": "", "post": "Upper Division Assistant", "uid": "5J9BKTUS", "pass": "X876983F", "date": "2026-12-18", "sl": "26", "status": "attend"}, {"id": 1797602893321, "org": "BSDB", "grade": "", "ti": "", "post": "Assistant Accountant", "uid": "C2AL8UKW", "pass": "P744244M", "date": "2026-12-18", "sl": "16"}, {"id": 1797602902263, "org": "BKKB", "grade": "", "ti": "", "post": "Accountant", "uid": "EHU2PZKY", "pass": "I658462C", "date": "2026-12-18", "sl": "12", "status": "attend"}, {"id": 1797602942610, "org": "DNCC", "grade": "", "ti": "", "post": "Ward Secretary", "uid": "XPD64RU7", "pass": "JSMKETM2", "date": "2026-12-18", "sl": "32"}, {"id": 1797602967762, "org": "DTER", "grade": "", "ti": "", "post": "Accountant (Grade-13)", "uid": "62UYDHCT", "pass": "C495774V", "date": "2026-12-18", "sl": "39"}, {"id": 1797602996044, "org": "DWA", "grade": "", "ti": "", "post": "Office Assistant Cum Computer Typist", "uid": "J5PVCHZY", "pass": "H625576A", "date": "2026-12-18", "sl": "40"}, {"id": 1797987183399, "org": "MORA", "grade": "", "ti": "", "post": "Office Assistant-cum-Computer Typist", "uid": "D2Y4LQGC", "pass": "S939392J", "date": "2026-12-23"}]}</script>
+<script>
+(function(){
+var SRC=document.documentElement.outerHTML;
+var KEY='jobPaymentTracker.v1';
+var items=[];
+try{items=JSON.parse(localStorage.getItem(KEY)||'[]')||[];}catch(e){items=[];}
+var $=function(id){return document.getElementById(id);};
+try{var B=JSON.parse($('baked').textContent);if(B.at>Number(localStorage.getItem(KEY+'.at')||0)){items=B.items;localStorage.setItem(KEY,JSON.stringify(items));localStorage.setItem(KEY+'.at',B.at);}}catch(e){try{items=JSON.parse($('baked').textContent).items;}catch(_){}}
+// old entries: give SL numbers (oldest = 1)
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(items));}catch(e){$('smsMsg').textContent='Storage কাজ করছে না; CSV download করে রাখুন।';}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function fmt(d){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?m[3]+'/'+m[2]+'/'+m[1]:(d||'');}
+function byOrg(a,b){
+  var c=String(a.org||'').trim().localeCompare(String(b.org||'').trim(),'en',{sensitivity:'base'});
+  if(c)return c;
+  return String(a.post||'').localeCompare(String(b.post||''),'en',{sensitivity:'base'})||(a.id-b.id);
+}
+var editLink=null;
+function linkCell(x){
+  var id=' data-id="'+x.id+'"';
+  if(editLink===x.id){
+    return '<input class="ln" data-lf="name" placeholder="Link name" value="'+esc(x.linkName||'')+'"><input class="ln" data-lf="url" placeholder="https://..." value="'+esc(x.link||'')+'"><button class="p" data-a="lsave"'+id+'>Save</button> <button data-a="lcancel"'+id+'>Cancel</button>';
+  }
+  if(x.link){
+    return '<a href="'+esc(x.link)+'" target="_blank" rel="noopener noreferrer">'+esc(x.linkName||'Open link')+'</a> <button data-a="ledit"'+id+'>Edit</button>';
+  }
+  return '<button data-a="ladd"'+id+'>Add link</button>';
+}
+function ranked(){var r=items.slice().sort(byOrg);r.forEach(function(x,i){x.sl=String(i+1);});return r;}
+function nextSl(){var n=0;items.forEach(function(x){var v=parseInt(x.sl,10);if(v>n)n=v;});return String(n+1);}
+
+$('sms').addEventListener('input',function(){
+  var t=this.value.replace(/\s+/g,' ');
+  var end='(?=\\s+through|\\s+User|\\s*\\.|\\s*$)';
+  var m=t.match(new RegExp('payment\\s+completed\\s+for\\s+(.+?)\\s+post\\s+of\\s+(.+?)'+end,'i'))||t.match(new RegExp('payment\\s+completed\\s+for\\s+(.+?)\\s+of\\s+(.+?)'+end,'i'));
+  var u=t.match(/User(?:\s*ID)?\s*[:\-]\s*([A-Za-z0-9]+)/i);
+  var p=t.match(/Pass(?:word)?\s*[:\-]\s*([A-Za-z0-9]+)/i);
+  if(m){$('post').value=m[1].trim();$('org').value=m[2].trim().replace(/[.,]$/,'');}
+  if(u){$('uid').value=u[1];}
+  if(p){$('pass').value=p[1];}
+  var a=m&&u;
+  $('smsMsg').textContent=(a&&p)?'ঘরগুলো পূরণ হয়েছে। ঠিক থাকলে Save করুন। Grade, টি ও Date নিচের তালিকায় ঠিক করুন।':(t?'SMS পুরোপুরি বোঝা যায়নি, ঘরগুলো হাতে লিখুন।':'');
+});
+
+function clearForm(){['sms','org','post','uid','pass'].forEach(function(i){$(i).value='';});$('smsMsg').textContent='';}
+$('clear').onclick=clearForm;
+
+$('save').onclick=function(){
+  var r={id:Date.now(),org:$('org').value.trim(),grade:'',ti:'',post:$('post').value.trim(),uid:$('uid').value.trim(),pass:$('pass').value.trim(),date:today()};
+  if(!r.post&&!r.org&&!r.uid){$('smsMsg').textContent='কমপক্ষে Post, Post of বা User ID দিন।';return;}
+  var dup=items.some(function(x){return x.uid&&x.uid===r.uid&&x.org===r.org&&x.post===r.post;});
+  if(dup){$('smsMsg').textContent='এই entry আগেই save করা আছে।';return;}
+  items.push(r);persist();clearForm();$('smsMsg').textContent='Save হয়েছে।';render();
+};
+
+function hl(s,q){
+  s=String(s==null?'':s);if(!q)return esc(s);
+  var l=s.toLowerCase(),o='',p=0,k;
+  while((k=l.indexOf(q,p))>-1){o+=esc(s.slice(p,k))+'<mark>'+esc(s.slice(k,k+q.length))+'</mark>';p=k+q.length;}
+  return o+esc(s.slice(p));
+}
+function fillPosts(){
+  var s=$('fPost'),cur=s.value,seen={},arr=[];
+  items.forEach(function(x){var p=(x.post||'').trim();if(p&&!seen[p]){seen[p]=1;arr.push(p);}});
+  arr.sort(function(a,b){return a.localeCompare(b,'en',{sensitivity:'base'});});
+  s.innerHTML='<option value="">সব</option>'+arr.map(function(p){return '<option value="'+esc(p)+'">'+esc(p)+'</option>';}).join('');
+  s.value=arr.indexOf(cur)>-1?cur:'';
+}
+function render(){
+  fillPosts();
+  var q=$('q').value.trim().toLowerCase();
+  var fp=$('fPost').value,fs=$('fStatus').value;
+  var sorted=ranked();
+  var list=sorted.filter(function(x){
+    if(fp&&(x.post||'').trim()!==fp)return false;
+    if(fs==='none'){if(x.status)return false;}else if(fs&&x.status!==fs)return false;
+    return !q||(x.post+' '+x.org+' '+x.uid+' '+x.grade).toLowerCase().indexOf(q)>-1;
+  });
+  $('cnt').textContent='মোট '+items.length+'টি পেমেন্ট'+((q||fp||fs)?' (দেখাচ্ছে '+list.length+'টি)':'');
+  if(!list.length){$('tb').innerHTML='<tr><td colspan="12" class="empty">কোনো entry নেই</td></tr>';return;}
+  $('tb').innerHTML=list.map(function(x){
+    return '<tr class="'+(x.status==='attend'?'ok':x.status==='miss'?'no':'')+'"><td>'+esc(x.sl)+'</td><td>'+hl(x.org,q)+'</td><td><input class="n'+(q&&String(x.grade).toLowerCase().indexOf(q)>-1?' hl-in':'')+'" type="number" min="9" max="20" step="1" data-f="grade" data-id="'+x.id+'" value="'+esc(x.grade)+'" placeholder="9-20"></td><td><input class="n" type="number" min="1" max="500" step="1" data-f="ti" data-id="'+x.id+'" value="'+esc(x.ti)+'" placeholder="1-500"></td><td>'+hl(x.post,q)+'</td><td class="m">'+hl(x.uid,q)+'</td><td class="m">'+hl(x.pass,q)+'</td><td><input class="dt" type="date" data-f="date" data-id="'+x.id+'" value="'+esc(/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')?x.date:'')+'"></td><td>'+linkCell(x)+'</td><td><input class="dt" type="date" data-f="exam" data-id="'+x.id+'" value="'+esc(/^\d{4}-\d{2}-\d{2}$/.test(x.exam||'')?x.exam:'')+'"></td><td class="stc"><button data-a="st" data-v="attend" data-id="'+x.id+'" class="'+(x.status==='attend'?'on-attend':'')+'">Attend</button><button data-a="st" data-v="miss" data-id="'+x.id+'" class="'+(x.status==='miss'?'on-miss':'')+'">Miss</button></td><td><button class="d" data-a="del" data-id="'+x.id+'">Delete</button></td></tr>';
+  }).join('');
+}
+$('tb').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var act=b.getAttribute('data-a');
+  var id=Number(b.getAttribute('data-id'));
+  if(act==='st'){
+    var si=items.filter(function(x){return x.id===id;})[0];if(!si)return;
+    var v=b.getAttribute('data-v');
+    si.status=(si.status===v)?'':v;persist();render();return;
+  }
+  if(act==='ladd'||act==='ledit'){editLink=id;render();return;}
+  if(act==='lcancel'){editLink=null;render();return;}
+  if(act==='lsave'){
+    var it=items.filter(function(x){return x.id===id;})[0];if(!it)return;
+    var cell=b.parentNode;
+    var name=cell.querySelector('[data-lf="name"]').value.trim();
+    var url=cell.querySelector('[data-lf="url"]').value.trim();
+    if(url){
+      if(!/^https?:\/\//i.test(url))url='https://'+url;
+      try{var u=new URL(url);if(u.protocol!=='http:'&&u.protocol!=='https:')throw 0;url=u.href;}
+      catch(err){$('smsMsg').textContent='Link ঠিক নেই, আবার দিন।';return;}
+    }
+    it.link=url;it.linkName=url?name:'';persist();editLink=null;render();return;
+  }
+  if(act==='del'){
+    if(b.getAttribute('data-sure')){items=items.filter(function(x){return x.id!==id;});persist();render();}
+    else{b.textContent='নিশ্চিত?';b.setAttribute('data-sure','1');setTimeout(render,2500);}
+  }
+});
+$('tb').addEventListener('change',function(e){
+  var el=e.target;var f=el.getAttribute('data-f');if(!f)return;
+  var id=Number(el.getAttribute('data-id'));
+  var it=items.filter(function(x){return x.id===id;})[0];if(!it)return;
+  var v=el.value;
+  if(f==='grade'||f==='ti'){
+    var lo=f==='grade'?9:1,hi=f==='grade'?20:500;
+    if(v!==''){var n=Math.round(Number(v));if(isNaN(n))n=lo;v=String(Math.min(hi,Math.max(lo,n)));}
+    el.value=v;
+  }
+  it[f]=v;persist();
+});
+$('q').addEventListener('input',render);
+$('fPost').addEventListener('change',render);
+$('fStatus').addEventListener('change',render);
+
+$('csv').onclick=function(){
+  var sorted=ranked();
+  var rows=[['SL','Post of','Grade','Tk','Post','User ID','Password','Date','Link','Exam date','Status']].concat(sorted.map(function(x){return [x.sl,x.org,x.grade,x.ti,x.post,x.uid,x.pass,fmt(x.date),x.link||'',fmt(x.exam),x.status==='attend'?'Attend':x.status==='miss'?'Miss':''];}));
+  var s=rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+  var blob=new Blob(['\ufeff'+s],{type:'text/csv'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='payments.csv';a.click();
+};
+$('pack').onclick=function(){
+  var data=JSON.stringify({at:Date.now(),items:items}).replace(/</g,'\\u003c');
+  var out='<!DOCTYPE html>\n'+SRC.replace(/(<script type="application\/json" id="baked">)[\s\S]*?(<\/script>)/,function(m,a,b){return a+data+b;});
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/html'}));a.download='job_payments_data.html';a.click();
+};
+function parseCsv(t){var rows=[],r=[],c='',q=false;for(var i=0;i<t.length;i++){var ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++;}else q=false;}else c+=ch;}else if(ch==='"')q=true;else if(ch===','){r.push(c);c='';}else if(ch==='\n'){r.push(c.replace(/\r$/,''));rows.push(r);r=[];c='';}else c+=ch;}if(c||r.length){r.push(c);rows.push(r);}return rows;}
+function iso(d){var m=/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/.exec(d||'');return m?m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2):(d||'');}
+$('imp').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){
+  var rows=parseCsv(String(rd.result).replace(/^\ufeff/,''));
+  if(!rows.length||rows[0][1]!=='Post of'){$('smsMsg').textContent='এটা এই tracker-এর CSV না।';return;}
+  if(items.length&&!confirm('আগের তালিকা বদলে CSV-র ডেটা বসবে?'))return;
+  var base=Date.now();
+  items=rows.slice(1).filter(function(r){return r.length>5;}).map(function(r,i){var s=(r[10]||'').toLowerCase();return {id:base+i,org:r[1],grade:r[2],ti:r[3],post:r[4],uid:r[5],pass:r[6],date:iso(r[7]),link:/^https?:\/\//i.test(r[8])?r[8]:'',linkName:'',exam:iso(r[9]),status:s==='attend'||s==='miss'?s:''};});
+  persist();render();$('smsMsg').textContent=items.length+'টি entry আনা হয়েছে।';
+};rd.readAsText(f);};
+render();
+})();
+</script>
+</body>
+</html>
