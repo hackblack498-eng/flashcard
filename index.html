@@ -159,6 +159,23 @@ dialog .dhead .x{flex:none;width:42px;height:42px;padding:0;border-radius:50%;fo
 #floatwin #float .range .reds:disabled{border-color:var(--line);background:var(--line);color:var(--muted)}
 #home{flex:none;width:40px;height:40px;padding:0;background:var(--card);border:1px solid var(--line);border-radius:8px;font-size:19px;line-height:1}
 #list{min-height:60vh;touch-action:pan-y pinch-zoom}
+/* Show All window */
+#subwin{width:calc(100% - 16px);max-width:540px;max-height:94vh;max-height:94dvh;padding:0;overflow:hidden}
+#subwin[open]{display:flex;flex-direction:column;animation:subin .3s cubic-bezier(.22,1,.36,1)}
+@keyframes subin{from{transform:translateY(18px) scale(.97);opacity:0}}
+#subwin::backdrop{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+#subwin .dhead{position:static;flex:none;margin:0;padding:8px 12px;font-size:16px}
+#subwin .dhead .x{width:34px;height:34px;font-size:16px}
+#sgrid{flex:1;min-height:0;overflow-y:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;align-content:start;gap:6px;padding:8px 8px 14px;scroll-behavior:smooth;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#665c4566 transparent;-webkit-mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 16px),transparent)}
+#sgrid button{gap:4px;padding:6px 7px;border-radius:11px;line-height:1.3;box-shadow:0 1px 4px #3d382d17;transition:transform .15s ease}
+#sgrid button:active{transform:scale(.97)}
+#sgrid button.all{grid-column:1/-1;grid-row:1}
+#sgrid b{font-size:12.5px;font-weight:700}
+#sgrid .nums{display:flex;gap:4px}
+#sgrid .nums span{flex:1;text-align:center;font-size:11.5px;font-weight:700;line-height:1.5;border-radius:7px;white-space:nowrap;border:1px solid var(--line);background:var(--bg)}
+#sgrid .nums .g{background:var(--green);border-color:var(--green);color:#fff}
+#sgrid .nums .r{background:var(--red);border-color:var(--red);color:#fff}
+@media(prefers-reduced-motion:reduce){#subwin[open]{animation:none}#sgrid{scroll-behavior:auto}#sgrid button{transition:none}}
 </style>
 </head>
 <body>
@@ -308,9 +325,17 @@ function showAll(pick){
     const b=el('button','','',()=>{$('subwin').close();pick(i)},grid);
     b.setAttribute('aria-pressed',i===cur);
     el('b',label(x),'',null,b);
-    el('small',`${x.cards.length}টা প্রশ্ন · ❌${x.cards.filter(([q])=>marks[q]==='no').length}`,'',null,b);
+    if(x.all)b.className='all';
+    const nums=el('span','','nums',null,b),count=v=>x.cards.filter(([q])=>marks[q]===v).length;
+    [['g','✓ '+count('yes'),'পারি'],['r','✕ '+count('no'),'পারি না'],['t','📚 '+x.cards.length,'মোট প্রশ্ন']].forEach(([c,text,name])=>el('span',text,c,null,nums).title=name);
   });
+  // বাম column উপর থেকে নিচে, তারপর ডান column
+  const all=grid.querySelector('.all'),rows=Math.max(1,Math.ceil((grid.children.length-(all?1:0))/2));
+  grid.style.gridTemplateRows=`repeat(${rows+(all?1:0)},max-content)`;
   $('subwin').showModal();
+  grid.scrollTop=0;
+  const on=grid.querySelector('[aria-pressed="true"]');
+  if(on)on.scrollIntoView({block:'nearest'});
 }
 $('sclose').onclick=()=>$('subwin').close();
 $('subwin').onclick=e=>{if(e.target===$('subwin'))$('subwin').close()};
