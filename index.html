@@ -187,10 +187,33 @@ header #refresh{font-size:20px}
 #topics .pct{font-size:12px}
 #floatwin #float .main.pickg{background:var(--green);border-color:var(--green)}
 #floatwin #float .main.pickg:disabled{background:var(--line);border-color:var(--line)}
+
+#authbox{max-width:460px;margin:10vh auto 0;padding:22px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px #3d382d18}
+#authbox h2{font-size:21px;margin:0 0 8px}#authbox p{font-size:14px}
+#authbox label{display:block;margin-top:12px;font-size:14px;font-weight:700}
+#authbox input{display:block;width:100%;margin-top:5px;padding:12px;border:1px solid var(--line);border-radius:9px;background:#fffdf7;color:var(--ink);font:inherit}
+#authbox button{width:100%;margin-top:16px;padding:11px;border:0;border-radius:9px;background:var(--accent);color:var(--card);font-weight:700}
+#authmsg{font-size:14px;min-height:22px;margin:10px 0 0}
+#accountbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;margin:8px 0;background:var(--card);border:1px solid var(--line);border-radius:9px;font-size:13px}
+#logout{padding:5px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:13px}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-<main>
+<section id="authbox">
+  <h2>Flashcard Login</h2>
+  <p>তোমার Supabase account দিয়ে Login করো। একই account PC, মোবাইল ও ট্যাব—সব জায়গায় ব্যবহার করবে।</p>
+  <form id="loginform">
+    <label for="loginemail">Email</label>
+    <input id="loginemail" type="email" autocomplete="username" required placeholder="তোমার email">
+    <label for="loginpass">Password</label>
+    <input id="loginpass" type="password" autocomplete="current-password" required placeholder="তোমার password">
+    <button id="loginbtn" type="submit">Login</button>
+  </form>
+  <p id="authmsg" aria-live="polite"></p>
+</section>
+<main hidden>
+<div id="accountbar"><span id="syncstatus">Supabase-এর সঙ্গে যুক্ত</span><button id="logout" type="button">Logout</button></div>
 <header><div class="title"><h1 id="title">Flashcard</h1><span id="sub"></span></div><button id="home" aria-label="একদম উপরে যান">🏠</button><button id="help" aria-label="Help: পড়ার নোট">?</button><button id="quizbtn" aria-label="Quiz">📝</button><button id="refresh" aria-label="Refresh" title="Refresh">↻</button></header>
 <p id="msg" aria-live="polite"></p>
 <div class="box"><div id="topics"></div></div>
@@ -204,12 +227,27 @@ header #refresh{font-size:20px}
 <dialog id="playwin" aria-labelledby="ptitle"><div class="phead"><div class="ptop"><span id="ptitle"></span><button id="pclose" aria-label="বন্ধ করুন">✕</button></div><div class="pinfo" aria-live="polite"><span id="pstep"></span><span id="pscore"></span></div><div class="track"><i id="pbar"></i></div></div><div id="play"></div></dialog>
 <dialog id="helpwin"><div class="dhead"><span id="htitle"></span><span><button id="hedit">✏️ Edit</button> <button id="hclose" class="x" aria-label="বন্ধ করুন">✕</button></span></div><div id="note"></div><textarea id="edit" aria-label="নোট লিখুন" hidden></textarea></dialog>
 <script>
+const SUPABASE_URL='https://zgtefhvagpjyqswgfuek.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_jNRooegKjAfYfLAvJHTZkQ_sL2oUH5f';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const CLOUD_KEYS=['flashcard-marks','flashcard-quizlog','flashcard-srs','flashcard-notes','flashcard-topic'];
+let cloudReady=false,cloudUser=null,saveTimer=null,cloudPollTimer=null,lastCloudUpdated='';
+function localState(){const state={};for(const k of CLOUD_KEYS){try{const v=localStorage.getItem(k);if(v!==null)state[k]=JSON.parse(v)}catch(e){}}return state}
+function applyCloudState(state){CLOUD_KEYS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(state||{},k))localStorage.setItem(k,JSON.stringify(state[k]));else localStorage.removeItem(k)});}
+function queueCloudSave(){if(!cloudReady||!cloudUser)return;clearTimeout(saveTimer);saveTimer=setTimeout(saveCloud,700)}
+async function saveCloud(){if(!cloudReady||!cloudUser)return;const status=document.getElementById('syncstatus');status.textContent='ডেটা Sync হচ্ছে…';const updated_at=new Date().toISOString();const {data,error}=await sb.from('flashcard_state').upsert({user_id:cloudUser.id,state:localState(),updated_at},{onConflict:'user_id'}).select('updated_at').single();if(error){status.textContent='Sync হয়নি—Internet সংযোগ দেখুন';console.error(error);return}lastCloudUpdated=data.updated_at;status.textContent='✓ সব ডেটা Sync হয়েছে'}
+async function pullCloud(){if(!cloudReady||!cloudUser||saveTimer)return;const {data,error}=await sb.from('flashcard_state').select('state,updated_at').eq('user_id',cloudUser.id).maybeSingle();if(error||!data||!data.updated_at||data.updated_at<=lastCloudUpdated)return;applyCloudState(data.state||{});lastCloudUpdated=data.updated_at;const oldCur=cur;marks=read('flashcard-marks',{});log=read('flashcard-quizlog',{});srs=read('flashcard-srs',{});notes=read('flashcard-notes',{});cur=read('flashcard-topic',0);render();if($('helpwin').open)showNote(false);$('syncstatus').textContent='✓ অন্য ডিভাইসের পরিবর্তন Sync হয়েছে'}
+async function startSignedIn(session){cloudUser=session.user;document.getElementById('authbox').hidden=true;document.querySelector('main').hidden=false;document.getElementById('syncstatus').textContent='Cloud data লোড হচ্ছে…';const {data,error}=await sb.from('flashcard_state').select('state,updated_at').eq('user_id',cloudUser.id).maybeSingle();if(error){document.getElementById('syncstatus').textContent='ডেটা লোড হয়নি';alert('Supabase থেকে ডেটা আনা যায়নি: '+error.message);return}if(data){applyCloudState(data.state||{});lastCloudUpdated=data.updated_at||''}else{applyCloudState({})}cloudReady=true;if(!data)await saveCloud();marks=read('flashcard-marks',{});cur=read('flashcard-topic',0);log=read('flashcard-quizlog',{});srs=read('flashcard-srs',{});notes=read('flashcard-notes',{});render();await refresh();document.getElementById('syncstatus').textContent='✓ Cloud Sync চালু';if(cloudPollTimer)clearInterval(cloudPollTimer);cloudPollTimer=setInterval(pullCloud,10000)}
+async function initAuth(){const {data:{session}}=await sb.auth.getSession();if(session){await startSignedIn(session)}else{document.getElementById('authbox').hidden=false;document.querySelector('main').hidden=true}}
+document.getElementById('loginform').addEventListener('submit',async e=>{e.preventDefault();const btn=document.getElementById('loginbtn'),msg=document.getElementById('authmsg');btn.disabled=true;msg.textContent='Login হচ্ছে…';const {data,error}=await sb.auth.signInWithPassword({email:document.getElementById('loginemail').value.trim(),password:document.getElementById('loginpass').value});btn.disabled=false;if(error){msg.textContent='Login হয়নি: Email অথবা Password যাচাই করো।';return}document.getElementById('loginpass').value='';await startSignedIn(data.session)});
+document.getElementById('logout').addEventListener('click',async()=>{if(saveTimer){clearTimeout(saveTimer);await saveCloud()}cloudReady=false;if(cloudPollTimer)clearInterval(cloudPollTimer);await sb.auth.signOut();cloudUser=null;document.querySelector('main').hidden=true;document.getElementById('authbox').hidden=false;document.getElementById('authmsg').textContent='Logout হয়েছে।'});
+
 // নিচের PASTE_LINK_HERE মুছে আপনার CSV link বসান (quote ' ' রেখে দিন)
 const SHEET_LINK='https://docs.google.com/spreadsheets/d/e/2PACX-1vSbE14Wcj9FZuas20FwFOfIDUYGn5Ns7SMCst78oqMkp1e9tceEIZvyPSIQQ0fyCFSGfbu-C1n9KeeX/pub?gid=0&single=true&output=csv';
 
 const $=id=>document.getElementById(id);
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
-const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));if(CLOUD_KEYS.includes(k))queueCloudSave()}catch(e){}};
 let topics=read('flashcard-sheet3',[]),marks=read('flashcard-marks',{}),cur=read('flashcard-topic',0),only=false,cards=[];
 
 function parseCSV(text){
@@ -609,7 +647,7 @@ $('help').onclick=()=>{
 function saveNote(){
   if($('edit').hidden)return true;
   notes[noteKey]=$('edit').value;
-  try{localStorage.setItem('flashcard-notes',JSON.stringify(notes));return true}catch(e){alert('Save হয়নি। লেখাটা copy করে রাখুন।');return false}
+  try{write('flashcard-notes',notes);return true}catch(e){alert('Save হয়নি। লেখাটা copy করে রাখুন।');return false}
 }
 $('hedit').onclick=()=>{
   if($('edit').hidden){$('edit').value=notes[noteKey]||'';showNote(true);$('edit').focus()}
@@ -666,7 +704,7 @@ addEventListener('click',()=>setTimeout(sync),true);
   $(id).addEventListener('cancel',()=>setTimeout(sync));
 });
 
-render();refresh();
+initAuth();
 </script>
 </body>
 </html>
