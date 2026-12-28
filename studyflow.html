@@ -2112,6 +2112,7 @@ updateThemeBtn();
 (function(){
 var say=function(t){document.getElementById('sfmsg').textContent=t};
 if(!window.supabase){say('Sync বন্ধ: internet দেখুন');return}
+if(window.top!==window.self){var a=document.querySelector('#sfsync a');a.style.display='none';a.nextSibling.textContent=''}
 var sb=window.supabase.createClient('https://zgtefhvagpjyqswgfuek.supabase.co','sb_publishable_jNRooegKjAfYfLAvJHTZkQ_sL2oUHf5');
 var P=Storage.prototype,set0=P.setItem,del0=P.removeItem,MK='sfsync-meta';
 var user=null,ready=false,applying=false,busy=false,timer=null,changes=0;
@@ -2119,13 +2120,16 @@ var mine=function(k){return !/^(flashcard-|sb-|bn:|sfsync-)/.test(k)&&k!=='study
 var meta=function(){try{return JSON.parse(localStorage.getItem(MK))||{}}catch(e){return {}}};
 var saveMeta=function(m){set0.call(localStorage,MK,JSON.stringify(m))};
 function snap(){var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(mine(k))o[k]=localStorage.getItem(k)}return o}
-function touched(){changes++;var m=meta();m.dirty=true;saveMeta(m);if(ready){say('Sync হচ্ছে…');clearTimeout(timer);timer=setTimeout(sync,1500)}}
+function touched(){changes++;var m=meta();m.dirty=true;saveMeta(m);if(ready){say('Sync হচ্ছে…');clearTimeout(timer);timer=setTimeout(sync,10000)}}
 P.setItem=function(k,v){if(this!==localStorage||!mine(k))return set0.call(this,k,v);if(applying)return;var old=this.getItem(k);set0.call(this,k,v);if(old!==String(v))touched()};
 P.removeItem=function(k){if(this!==localStorage||!mine(k))return del0.call(this,k);if(applying)return;var had=this.getItem(k)!==null;del0.call(this,k);if(had)touched()};
 function apply(row){applying=true;Object.keys(snap()).forEach(function(k){del0.call(localStorage,k)});for(var k in row.state){if(mine(k))set0.call(localStorage,k,row.state[k])}saveMeta({user:user,at:row.updated_at,dirty:false});location.reload()}
 async function sync(){
  if(!user||busy||applying)return;busy=true;
  try{
+  var h=await sb.from('studyflow_state').select('updated_at').eq('user_id',user).maybeSingle();
+  if(h.error)throw h.error;
+  var m0=meta();if(h.data&&m0.user===user&&m0.at===h.data.updated_at&&!m0.dirty){ready=true;say('Sync হয়েছে ✓');return}
   var r=await sb.from('studyflow_state').select('state,updated_at').eq('user_id',user).maybeSingle();
   if(r.error)throw r.error;
   var row=r.data,m=meta(),same=m.user===user;
@@ -2141,7 +2145,7 @@ async function sync(){
    saveMeta({user:user,at:w.data.updated_at,dirty:n!==changes});
   }
   ready=true;say('Sync হয়েছে ✓');
-  if(meta().dirty){clearTimeout(timer);timer=setTimeout(sync,1500)}
+  if(meta().dirty){clearTimeout(timer);timer=setTimeout(sync,10000)}
  }catch(e){say('Sync হয়নি: '+e.message)}finally{busy=false}
 }
 sb.auth.getSession().then(function(r){var s=r.data.session;if(!s){say('Sync এর জন্য Flashcard page এ login করুন');return}user=s.user.id;sync()});
