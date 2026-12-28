@@ -6,7 +6,7 @@
 <title>Flashcard table</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@500;600;700&amp;display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#f5efdf;--card:#fbf7ea;--ink:#3d382d;--muted:#655e4f;--line:#e2d8bf;--accent:#665c45;--red:#b4473d;--green:#47795a;--redbg:#f5e1d6;--greenbg:#e7ebd5;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:light;--bg:#f9f5ea;--card:#fdfbf4;--ink:#3d382d;--muted:#655e4f;--line:#e9e1cc;--accent:#665c45;--red:#b4473d;--green:#47795a;--redbg:#f5e1d6;--greenbg:#e7ebd5;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans Bengali',system-ui,sans-serif;font-size:17px;font-weight:500;line-height:1.6;text-rendering:optimizeLegibility}
 main{max-width:560px;margin:auto;padding:16px 10px 32px}
@@ -201,13 +201,12 @@ header #refresh{font-size:20px}
 </head>
 <body>
 <button type="button" id="libopen" style="margin:8px 0;padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:700 14px inherit;cursor:pointer">📚 Library</button>
-<div id="libwin" style="display:none;position:fixed;inset:0;z-index:100000;background:var(--card);flex-direction:column">
-<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line)"><b>StudyFlow</b><button type="button" id="libclose" aria-label="বন্ধ করুন" style="font-size:20px;padding:2px 12px;cursor:pointer">✕</button></div></div>
+<div id="libwin" style="display:none;position:fixed;inset:0;z-index:100000;background:var(--card);flex-direction:column"></div>
 <script>
 (function(){var w=document.getElementById('libwin'),f=null;
 var close=function(){w.style.display='none';document.body.style.overflow=''};
 document.getElementById('libopen').onclick=function(){if(!f){f=document.createElement('iframe');f.src='studyflow.html';f.title='StudyFlow';f.style.cssText='flex:1;border:0;width:100%';w.appendChild(f)}w.style.display='flex';document.body.style.overflow='hidden'};
-document.getElementById('libclose').onclick=close;
+window.addEventListener('message',function(e){if(e.origin===location.origin&&e.data==='sf-close')close()});
 document.addEventListener('click',function(e){if(e.target.closest('#logout,#loginbtn')&&f){f.remove();f=null;close()}},true)})();
 </script>
 <section id="authbox">
