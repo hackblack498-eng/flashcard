@@ -303,7 +303,8 @@ function progress(){
   const names=mains();
   $('topics').querySelectorAll('button').forEach((b,i)=>{
     const c=topics.filter(x=>x.t===names[i]&&!x.all).flatMap(x=>x.cards),done=c.filter(([q])=>marks[q]==='yes').length;
-    b.querySelector('.pct').textContent=`${done}/${c.length} = ${c.length-done}`;
+    const seen=c.filter(([q])=>marks[q]==='yes'||marks[q]==='no').length;
+    b.querySelector('.pct').textContent=`${seen}/${c.length} = ${c.length-seen}`;
     b.querySelector('.track i').style.width=(c.length?done/c.length*100:0)+'%';
   });
 }
@@ -679,7 +680,10 @@ $('list').addEventListener('touchend',e=>{
   if(!now||Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;
   const ids=topics.map((x,i)=>x.t===now.t&&(x.all||x.s)?i:-1).filter(i=>i>=0),step=dx<0?1:-1,next=ids[ids.indexOf(cur)+step];
   if(next===undefined)return;
-  cur=next;write('flashcard-topic',cur);render();scrollTo({top:0,behavior:'instant'});
+  const y=scrollY;cur=next;write('flashcard-topic',cur);$('list').style.minHeight=innerHeight+'px';render();
+  // উপরের topic row freeze থাকলে swipe এর পরেও freeze থাকবে
+  const sub=$('subbar'),stick=$('list').getBoundingClientRect().top+scrollY-(parseFloat(getComputedStyle(sub).top)||0)-sub.offsetHeight-12;
+  scrollTo({top:Math.min(y,Math.max(0,stick)),behavior:'instant'});
   if($('list').animate&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
     $('list').animate([{transform:`translateX(${step*40}px)`,opacity:.3},{transform:'none',opacity:1}],{duration:200,easing:'ease-out'});
 },{passive:true});
