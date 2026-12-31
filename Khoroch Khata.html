@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="bn-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Khoroch Khata</title>
+<meta name="claude:search" content="Daily expense tracker in Banglish. Type lines like an item followed by the amount, and the page adds them up automatically. Simple ledger style list with a running total.">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#eef4f1;--paper:#fff;--ink:#17302a;--mute:#5d746d;--line:#cbdcd5;--red:#b8323a;--btn:#17624f;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10201c;--paper:#182d27;--ink:#e7f2ee;--mute:#9bb5ad;--line:#2e4a42;--red:#ff8b90;--btn:#7fd1b6;--on:#10201c}}
+:root[data-theme=dark]{--bg:#10201c;--paper:#182d27;--ink:#e7f2ee;--mute:#9bb5ad;--line:#2e4a42;--red:#ff8b90;--btn:#7fd1b6;--on:#10201c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Hind Siliguri',system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:20px 16px}
+h1{font-size:1.3rem;margin:0}
+#total{font-size:3rem;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums}
+p{margin:0 0 10px;color:var(--mute)}
+textarea{width:100%;min-height:110px;padding:12px;font:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:8px}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:8px;padding:10px 18px;background:var(--btn);color:var(--on)}
+.plain{background:none;color:var(--mute);padding:4px 8px}
+#msg{color:var(--red);margin:8px 0}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.card{background:var(--paper);border-radius:10px;padding:12px;min-width:0;color:var(--mute)}
+.wide{grid-column:1/-1}
+.card strong,.card input{display:block;width:100%;font:700 1.6rem/1.4 'Hind Siliguri',system-ui,sans-serif;color:var(--ink)}
+[hidden]{display:none!important}
+#amount{display:block;width:100%;padding:0;text-align:left;background:none;color:var(--ink);font:700 1.6rem/1.4 'Hind Siliguri',system-ui,sans-serif}
+.card input{background:none;border:0;border-bottom:2px solid var(--btn);padding:0;border-radius:0;margin-bottom:8px}
+#left{font-size:3rem}
+#total{color:var(--red)}
+progress{width:100%;height:12px;accent-color:var(--red)}
+button{min-height:46px}
+#add{width:100%;margin-top:4px}
+ul{list-style:none;padding:0 12px;margin:14px 0;background:var(--paper);border-radius:8px}
+li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+li span{flex:1;overflow-wrap:anywhere}
+li b{font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;background:var(--paper);margin:14px 0;font-size:.95rem}
+th,td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.out{font-weight:700;color:var(--btn);width:30%}
+.num{text-align:right;white-space:nowrap}
+.del{min-height:36px;margin-left:2px}
+.sum td{font-weight:700;background:var(--bg)}
+.plus{min-height:36px;padding:2px 12px;font-size:1rem}
+#panel{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--paper);border-top:3px solid var(--btn)}
+#panel textarea{min-height:70px}
+main{padding-bottom:240px}
+.rest{display:block;font-weight:400;color:var(--mute)}
+table{margin:0 0 14px}
+th{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:1}
+#newTable{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:56px;height:56px;padding:0;border-radius:50%;font-size:2rem;line-height:1;z-index:2}
+#panel{z-index:3}
+.stick{position:sticky}
+</style>
+</head>
+<body>
+<main>
+<header style="display:flex;justify-content:space-between;align-items:center"><h1>Khoroch Khata</h1><button class="plain" id="theme" style="font-size:1.5rem"></button></header>
+<section class="dash">
+<div class="card">Khoroch hoyeche<strong id="total"></strong></div>
+<div class="card">Total<button id="amount" aria-label="Total bodlan"></button><div id="ask" hidden>Change korben?<br><button id="yes">Hae</button> <button class="plain" id="no">Na</button></div><div id="form" hidden><input id="budget" type="number" inputmode="decimal" min="0" aria-label="Notun total"><button id="save">Save korun</button></div></div>
+<div class="card wide">Baki ache<strong id="left"></strong><progress id="bar" max="100" aria-label="Khoroch er porimaan"></progress></div>
+</section>
+<p id="count"></p>
+<div id="list"><table id="empty"><thead><tr><th>Out korlam <button class="plus" id="newOut" aria-label="Notun out jog korun">+</button></th><th>Kivabe khoroch <button class="plus" id="newExp" aria-label="Notun khoroch jog korun">+</button></th><th>Taka</th></tr></thead></table></div>
+<button id="newTable" aria-label="Notun table">+</button>
+<button class="plain" id="clear">Sob muche felun</button>
+<div id="panel" hidden>
+<p id="title"></p>
+<textarea id="in" aria-label="Notun hishab"></textarea>
+<div id="msg" role="status"></div>
+<button id="add">Jog korun</button> <button class="plain" id="cancel">Bondho korun</button>
+</div>
+</main>
+<script>
+const root=document.documentElement,themeBtn=document.getElementById('theme');
+const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+function paint(){themeBtn.textContent=isDark()?'☀️':'🌙';themeBtn.setAttribute('aria-label',isDark()?'Day mode':'Dark mode')}
+try{const t=localStorage.getItem('khoroch-theme');if(t)root.dataset.theme=t}catch(e){}
+themeBtn.onclick=()=>{root.dataset.theme=isDark()?'light':'dark';try{localStorage.setItem('khoroch-theme',root.dataset.theme)}catch(e){}paint()};
+paint();
+const KEY='khoroch-v1';
+const $=id=>document.getElementById(id);
+const sample=`auto  10
+asia to dka  280
+bus to khilga  10
+nasta  40
+cffe xha  15
+rong cha  10
+washroon  10
+trimmee  2800
+bus to motor  10
+motor to sahbag  5
+stone gach  180
+ston jali  150
+redian bttle  120
+leguna golistan  20
+jota  300
+dim cake 60
+pani  20
+rickshaw to tikatoli  40
+bus  560
+ricksw to basa  40
+jalmori  20
+belpori  30`;
+
+function parse(text){
+  const ok=[],bad=[];
+  text.split('\n').map(s=>s.trim()).filter(Boolean).forEach(line=>{
+    const l=line.replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d));
+    const m=l.match(/^(.*?)[\s:=-]*(\d+(?:\.\d+)?)\s*(?:tk|taka|৳)?$/i);
+    if(m) ok.push({n:m[1].trim()||'Khoroch',a:+m[2]}); else bad.push(line);
+  });
+  return {ok,bad};
+}
+
+let items;
+try{items=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(items)) items=parse(sample).ok;
+
+let budget=10000;
+try{const v=localStorage.getItem(KEY+'-budget');if(v!==null)budget=+v||0}catch(e){}
+$('budget').value=budget;
+function arm(btn,ask,fn){
+  if(btn.dataset.old!==undefined){disarm(btn);fn();return}
+  btn.dataset.old=btn.textContent;btn.textContent=ask;
+  btn.timer=setTimeout(()=>disarm(btn),4000);
+}
+function disarm(btn){
+  if(btn.dataset.old===undefined)return;
+  clearTimeout(btn.timer);btn.textContent=btn.dataset.old;delete btn.dataset.old;
+}
+function view(mode){
+  $('amount').hidden=mode==='form';
+  $('ask').hidden=mode!=='ask';
+  $('form').hidden=mode!=='form';
+  $('amount').textContent=budget+' ৳';
+}
+$('amount').onclick=()=>view('ask');
+$('no').onclick=()=>view();
+$('yes').onclick=()=>{view('form');$('budget').value=budget;$('budget').focus()};
+$('save').onclick=()=>{
+  if($('budget').value!==''){
+    budget=+$('budget').value||0;
+    try{localStorage.setItem(KEY+'-budget',budget)}catch(e){}
+  }
+  view();render();
+};
+view();
+$('in').oninput=()=>disarm($('add'));
+
+const open=new Set();
+const icon=d=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:middle">'+d+'</svg>';
+const EYE=icon('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>');
+const SHUT=icon('<path d="M3 10c2 3 5 5 9 5s7-2 9-5M12 15v3M6 13.5 4 16M18 13.5l2 2.5"/>');
+const TRASH='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
+const isOut=x=>/^out\b/i.test(x.n);
+function render(){
+  try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}
+  const spent=Math.round(items.filter(x=>!isOut(x)).reduce((s,x)=>s+x.a,0)*100)/100,left=Math.round((budget-spent)*100)/100;
+  $('total').textContent=spent+' ৳';
+  $('left').textContent=left+' ৳';
+  $('left').style.color=left<0?'var(--red)':'var(--btn)';
+  $('bar').value=budget>0?Math.min(100,spent/budget*100):(spent?100:0);
+  const groups=[];
+  items.forEach((x,i)=>{
+    if(isOut(x)) groups.push({out:x,i,rows:[]});
+    else{if(!groups.length)groups.push({rows:[]});groups[groups.length-1].rows.push({x,i})}
+  });
+  const el=(t,text,cls)=>{const e=document.createElement(t);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+  const del=(i,label)=>{const d=el('button',undefined,'plain del');d.innerHTML=TRASH;d.setAttribute('aria-label',label+' muchun');d.onclick=()=>arm(d,'Muchben?',()=>{items.splice(i,1);render()});return d};
+  $('count').textContent=groups.length?'':'Ekhono kono hishab nei.';
+  $('list').querySelectorAll('table:not(#empty)').forEach(t=>t.remove());
+  $('empty').hidden=groups.length>0;
+  $('list').append(...groups.map((g,k)=>{
+    const body=el('tbody'),used=Math.round(g.rows.reduce((s,r)=>s+r.x.a,0)*100)/100;
+    if(!open.has(k)){
+      const tr=el('tr'),td=el('td'),b=el('button',undefined,'plus');b.innerHTML=EYE;b.setAttribute('aria-label','Sob dekhun');
+      b.onclick=()=>{open.add(k);render()};td.append(b);
+      tr.append(el('td',g.out?'Out '+g.out.a+' ৳':'Out lekha nei','out'),el('td','Khoroch '+used+' ৳'),td);
+      body.append(tr);return body;
+    }
+    const first=el('td',undefined,'out'),box=el('div',g.out?g.out.a+' ৳':'Out lekha nei','stick');first.append(box);
+    first.rowSpan=Math.max(g.rows.length,1);
+    const head=el('tr'),h1=el('th','Out korlam '),h2=el('th','Kivabe khoroch ');
+    const b1=el('button','+','plus'),b2=el('button','+','plus');
+    b1.setAttribute('aria-label','Notun out jog korun');b2.setAttribute('aria-label','Notun khoroch jog korun');
+    b1.onclick=()=>openPanel('out',g);b2.onclick=()=>openPanel('exp',g);
+    h1.append(b1);h2.append(b2);head.append(h1,h2,el('th','Taka: '+used+' ৳'));body.append(head);
+    if(g.out)box.append(del(g.i,'Out'));
+    (g.rows.length?g.rows:[null]).forEach((r,j)=>{
+      const tr=el('tr');if(!j)tr.append(first);
+      const amt=el('td',r?r.x.a+' ৳':'','num');if(r)amt.append(del(r.i,r.x.n));
+      tr.append(el('td',r?r.x.n:'Ekhono khoroch nei'),amt);body.append(tr);
+    });
+    if(g.out)box.append(el('small','Hate ache '+Math.round((g.out.a-used)*100)/100+' ৳','rest'));
+    const close=el('button',undefined,'plain del');close.innerHTML=SHUT;close.setAttribute('aria-label','Bondho korun');
+    close.onclick=()=>{open.delete(k);render()};
+    box.append(el('br'),close);return body;
+  }).map(body=>{const t=el('table');t.append(body);return t}));
+  document.querySelectorAll('.stick').forEach(b=>b.style.top='calc(env(safe-area-inset-top, 0px) + '+b.closest('tbody').rows[0].offsetHeight+'px)');
+}
+
+let mode='exp',target=null,group=null;
+function openPanel(m,g){
+  mode=m;group=g||null;target=g&&g.rows.length?g.rows[g.rows.length-1].i+1:g&&g.out?g.i+1:null;
+  disarm($('add'));$('msg').textContent='';$('in').value='';
+  $('title').textContent=m==='out'?'Koto taka out korlen?':'Khoroch likhun (nam, tarpor taka)';
+  $('in').placeholder=m==='out'?'1000':'nasta  40';
+  $('in').inputMode=m==='out'?'decimal':'text';
+  $('panel').hidden=false;$('in').focus();
+}
+function read(){
+  const r=parse($('in').value);
+  if(mode==='out')r.ok=r.ok.map(x=>({n:'out',a:x.a}));
+  return r;
+}
+function addNow(){
+  const {ok,bad}=read();
+  let at=target===null?items.length:target;
+  if(mode==='out'&&group&&ok.length){
+    const sum=Math.round(ok.reduce((s,x)=>s+x.a,0)*100)/100;
+    if(group.out)group.out.a=Math.round((group.out.a+sum)*100)/100;
+    else items.splice(group.rows.length?group.rows[0].i:0,0,{n:'out',a:sum});
+    render();$('panel').hidden=true;return;
+  }
+  items.splice(at,0,...ok);
+  if(mode==='out'&&ok.length)open.add(items.filter(isOut).length-(isOut(items[0])?1:0));
+  if(target!==null)target=at+ok.length;
+  render();
+  if(bad.length){$('in').value=bad.join('\n');$('msg').textContent='Ei line gulote taka nai.'}
+  else $('panel').hidden=true;
+}
+$('add').onclick=()=>{
+  const {ok}=read();
+  if(!ok.length){$('msg').textContent='Taka likhun.';return}
+  const sum=Math.round(ok.reduce((s,x)=>s+x.a,0)*100)/100;
+  arm($('add'),sum+' ৳ jog korben? Abar chapun',addNow);
+};
+$('in').oninput=()=>disarm($('add'));
+$('cancel').onclick=()=>{disarm($('add'));$('panel').hidden=true};
+$('newTable').onclick=()=>openPanel('out');
+$('newOut').onclick=()=>openPanel('out');
+$('newExp').onclick=()=>openPanel('exp');
+
+let sure=false;
+$('clear').onclick=()=>{
+  if(!sure){sure=true;$('clear').textContent='Nishchit? Abar chapun';
+    setTimeout(()=>{sure=false;$('clear').textContent='Sob muche felun'},3000);return}
+  sure=false;items=[];$('clear').textContent='Sob muche felun';render();
+};
+render();
+</script>
+</body>
+</html>
