@@ -209,11 +209,13 @@ header #refresh{font-size:20px}
 #topics .top .nm{display:flex;align-items:baseline;gap:1em;width:100%;min-width:0;white-space:nowrap}
 #topics .nm span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #topics .nm span+span{flex:none}
+#topics .nm .blink{display:inline-block;animation:zoomblink 1s ease-in-out infinite}
+@keyframes zoomblink{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.45}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-<button type="button" id="libopen" style="margin:8px 0;padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:700 14px inherit;cursor:pointer">📚 Library</button>
+<button type="button" id="libopen" style="margin:8px 0;padding:8px 14px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font:700 14px inherit;cursor:pointer">📚 Library</button><button type="button" id="dlalert" hidden aria-label="আজ exam deadline আছে" title="আজ exam deadline আছে" style="margin:8px 0 8px 8px;padding:6px 10px;border:1px solid #f5c98b;border-radius:9px;background:#fff1e0;font-size:18px;line-height:1;cursor:pointer;animation:dlblink 1s ease-in-out infinite">🚨</button><style>@keyframes dlblink{50%{transform:scale(1.2);opacity:.35}}</style>
 <div id="libwin" style="display:none;position:fixed;inset:0;z-index:100000;background:var(--card);flex-direction:column"></div>
 <script>
 (function(){var w=document.getElementById('libwin'),f=null;
@@ -376,11 +378,11 @@ function progress(){
   $('topics').querySelectorAll('button').forEach((b,i)=>{
     const c=topics.filter(x=>x.t===names[i]&&!x.all).flatMap(x=>x.cards),done=c.filter(([q])=>marks[q]==='yes').length;
     const seen=c.filter(([q])=>marks[q]==='yes'||marks[q]==='no').length;
-    const per=targetOf(names[i]).target;
+    const {c:day,target:per}=targetOf(names[i]);
     b.querySelector('.pct').textContent=`${seen}/${c.length} = ${c.length-seen}`;
     const nm=b.querySelector('.top span'),text=document.createElement('span');
     nm.className='nm';text.textContent=names[i];nm.replaceChildren(text);b.title=names[i];
-    if(per!==null)el('span','🎯'+per,'',null,nm);
+    if(per!==null)el('span','🎯'+per,day.done<per?'blink':'',null,nm);
     b.querySelector('.track i').style.width=(c.length?done/c.length*100:0)+'%';
   });
 }
@@ -506,7 +508,7 @@ $('planbtn').onclick=openPlan;
 $('plclose').onclick=()=>$('planwin').close();
 $('psave').onclick=savePlan;
 $('planwin').oninput=planPreview;
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)todayBar()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&topics[cur]){progress();todayBar()}});
 let timer;
 function disarm(){clearTimeout(timer);$('reset').classList.remove('sure');$('reset').textContent='🔄'}
 $('reset').onclick=()=>{
@@ -806,6 +808,31 @@ addEventListener('click',()=>setTimeout(sync),true);
 });
 
 initAuth();
+</script>
+<script>
+// StudyFlow এর Exam Deadlines এ আজকের তারিখ থাকলে Library র পাশে alert
+(function(){
+  const KEY='studyflow-exam-deadlines',btn=document.getElementById('dlalert');
+  let raw=localStorage.getItem(KEY),user=null;
+  function show(){
+    let on=false;
+    try{const d=new Date(),two=v=>String(v).padStart(2,'0');on=!!user&&JSON.parse(raw).dates.includes(`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`)}catch(e){}
+    btn.hidden=!on;
+  }
+  // অন্য device এ দেওয়া deadline ও আনতে cloud থেকে পড়া
+  async function pull(){
+    if(user){
+      const {data,error}=await sb.from('studyflow_state').select('state').eq('user_id',user.id).maybeSingle();
+      if(!error&&data&&data.state)raw=data.state[KEY]||null;
+    }
+    show();
+  }
+  sb.auth.onAuthStateChange((e,session)=>{const id=user&&user.id;user=session?session.user:null;if((user&&user.id)!==id)setTimeout(pull,0);show()});
+  window.addEventListener('storage',e=>{if(e.key===KEY){raw=e.newValue;show()}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+  setInterval(show,60000);
+  btn.onclick=()=>{alert('আজ একটা exam deadline আছে — apply/check করতে ভুলবেন না।');document.getElementById('libopen').click()};
+})();
 </script>
 </body>
 </html>
