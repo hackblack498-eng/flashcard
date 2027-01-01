@@ -198,10 +198,9 @@ header #refresh{font-size:20px}
 #logout{padding:5px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:13px}
 #floatwin .range .pick{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left}
 #floatwin .range .pick input{flex:none}
-header{flex-wrap:wrap}
-#todaybox{flex-basis:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 10px;text-align:center;font-size:14px}
-#todaybox b{display:block}
-#todaybox div{display:flex;justify-content:center;flex-wrap:wrap;gap:0 14px}
+#todaybox{flex:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:2px 6px;text-align:center;font-size:12px;line-height:1.35;white-space:nowrap}
+#todaybox b{display:block;font-size:11px}
+#todaybox div{display:flex;gap:6px;font-weight:700}
 #planwin label{flex-wrap:wrap;font-weight:700}
 #planwin input[type=number],#planwin input[type=date]{width:150px;height:auto;padding:8px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 #planwin input:disabled{opacity:.45}
@@ -234,7 +233,7 @@ document.addEventListener('click',function(e){if(e.target.closest('#logout,#logi
 </section>
 <main hidden>
 <div id="accountbar"><span id="syncstatus">Supabase-এর সঙ্গে যুক্ত</span><button id="logout" type="button">Logout</button></div>
-<header><div class="title"><h1 id="title">Flashcard</h1><span id="sub"></span></div><button id="home" aria-label="একদম উপরে যান">🏠</button><button id="help" aria-label="Help: পড়ার নোট">?</button><button id="quizbtn" aria-label="Quiz">📝</button><button id="refresh" aria-label="Refresh" title="Refresh">↻</button><div id="todaybox" hidden></div></header>
+<header><div class="title"><h1 id="title">Flashcard</h1><span id="sub"></span></div><div id="todaybox" hidden></div><button id="home" aria-label="একদম উপরে যান">🏠</button><button id="help" aria-label="Help: পড়ার নোট">?</button><button id="quizbtn" aria-label="Quiz">📝</button><button id="refresh" aria-label="Refresh" title="Refresh">↻</button></header>
 <p id="msg" aria-live="polite"></p>
 <div class="box"><div id="topics"></div></div>
 <div id="subbar"><div id="subfix"></div><div id="subs"></div></div>
@@ -331,15 +330,20 @@ function counts(name){
 }
 // আজ থেকে ওই তারিখ পর্যন্ত কয়দিন (দুই দিনই ধরে)
 const daysTo=d=>Math.round((Date.parse(d)-Date.parse(isoDay()))/864e5)+1;
-function todayBar(){
-  const now=topics[cur],box=$('todaybox');box.hidden=!now;
-  if(!now)return;
-  const c=counts(now.t),plan=planData().topics[now.t],start=c.left+c.done;
+function targetOf(name){
+  const c=counts(name),plan=planData().topics[name],start=c.left+c.done;
   let target=null,late=false;
   if(plan&&plan.mode==='count')target=Math.min(plan.n,start);
   if(plan&&plan.mode==='date'){late=daysTo(plan.date)<1;target=Math.ceil(start/Math.max(1,daysTo(plan.date)))}
+  return {c,target,late};
+}
+function todayBar(){
+  const now=topics[cur],box=$('todaybox');box.hidden=!now;
+  if(!now)return;
+  const {c,target,late}=targetOf(now.t);
   const rest=target===null?null:Math.max(0,target-c.done);
-  box.innerHTML=`<b>Today’s${late?' (তারিখ পার হয়ে গেছে)':''}</b><div><span>পড়তে হবে: ${target===null?'—':target}</span><span>পড়েছি: ${c.done}</span><span>বাকি: ${rest===null?'—':rest}${rest===0?' ✅':''}</span></div>`;
+  const item=(icon,name,v)=>`<span title="${name}" aria-label="${name}: ${v}">${icon}${v}</span>`;
+  box.innerHTML=`<b>Today’s${late?' ⚠️':''}</b><div>${item('🎯','পড়তে হবে',target===null?'—':target)}${item('📖','পড়েছি',c.done)}${item(rest===0?'🎉':'⏳','বাকি',rest===null?'—':rest)}</div>`;
 }
 function planPreview(){
   const c=counts(topics[cur].t),mode=(document.querySelector('[name=plmode]:checked')||{}).value;
@@ -362,14 +366,15 @@ function savePlan(){
   const mode=document.querySelector('[name=plmode]:checked').value,n=Math.floor(+$('plnum').value),date=$('pldate').value;
   if(mode==='count'?!(n>0):!(date&&daysTo(date)>0)){alert(mode==='count'?'কয়টা করে পড়বেন লিখুন।':'আজ বা পরের একটা তারিখ দিন।');return}
   const p=planData();p.topics[topics[cur].t]=mode==='count'?{mode,n}:{mode,date};
-  write('flashcard-plan',p);$('planwin').close();todayBar();stick();
+  write('flashcard-plan',p);$('planwin').close();progress();todayBar();stick();
 }
 function progress(){
   const names=mains();
   $('topics').querySelectorAll('button').forEach((b,i)=>{
     const c=topics.filter(x=>x.t===names[i]&&!x.all).flatMap(x=>x.cards),done=c.filter(([q])=>marks[q]==='yes').length;
     const seen=c.filter(([q])=>marks[q]==='yes'||marks[q]==='no').length;
-    b.querySelector('.pct').textContent=`${seen}/${c.length} = ${c.length-seen}`;
+    const per=targetOf(names[i]).target;
+    b.querySelector('.pct').textContent=`${seen}/${c.length} = ${c.length-seen}`+(per===null?'':` · 🎯${per}`);
     b.querySelector('.track i').style.width=(c.length?done/c.length*100:0)+'%';
   });
 }
