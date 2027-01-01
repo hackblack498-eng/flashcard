@@ -206,6 +206,9 @@ header #refresh{font-size:20px}
 #planwin input:disabled{opacity:.45}
 #planwin output{color:var(--muted);font-weight:700}
 #planwin #psave{width:100%;margin-top:14px;padding:12px;background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:700}
+#topics .top .nm{display:flex;align-items:baseline;gap:1em;width:100%;min-width:0;white-space:nowrap}
+#topics .nm span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#topics .nm span+span{flex:none}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -374,7 +377,10 @@ function progress(){
     const c=topics.filter(x=>x.t===names[i]&&!x.all).flatMap(x=>x.cards),done=c.filter(([q])=>marks[q]==='yes').length;
     const seen=c.filter(([q])=>marks[q]==='yes'||marks[q]==='no').length;
     const per=targetOf(names[i]).target;
-    b.querySelector('.pct').textContent=`${seen}/${c.length} = ${c.length-seen}`+(per===null?'':` · 🎯${per}`);
+    b.querySelector('.pct').textContent=`${seen}/${c.length} = ${c.length-seen}`;
+    const nm=b.querySelector('.top span'),text=document.createElement('span');
+    nm.className='nm';text.textContent=names[i];nm.replaceChildren(text);b.title=names[i];
+    if(per!==null)el('span','🎯'+per,'',null,nm);
     b.querySelector('.track i').style.width=(c.length?done/c.length*100:0)+'%';
   });
 }
