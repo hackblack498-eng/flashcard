@@ -208,6 +208,8 @@ header #refresh{font-size:20px}
 #planwin input:disabled{opacity:.45}
 #planwin output{color:var(--muted);font-weight:700}
 #planwin #psave{width:100%;margin-top:14px;padding:12px;background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:700}
+#topics button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#topics button.dragging{opacity:.65;outline:3px dashed var(--accent);transform:scale(1.04)}
 #topics .top .nm{display:flex;align-items:baseline;gap:1em;width:100%;min-width:0;white-space:nowrap}
 #topics .nm span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #topics .nm span+span{flex:none}
@@ -294,7 +296,7 @@ document.getElementById('logout').addEventListener('click',khDrop);
 const SUPABASE_URL='https://zgtefhvagpjyqswgfuek.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_jNRooegKjAfYfLAvJHTZkQ_sL2oUHf5';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-const CLOUD_KEYS=['flashcard-marks','flashcard-quizlog','flashcard-srs','flashcard-notes','flashcard-topic','flashcard-plan'];
+const CLOUD_KEYS=['flashcard-marks','flashcard-quizlog','flashcard-srs','flashcard-notes','flashcard-topic','flashcard-plan','flashcard-order'];
 let cloudReady=false,cloudUser=null,saveTimer=null,cloudPollTimer=null,lastCloudUpdated='';
 function localState(){const state={};for(const k of CLOUD_KEYS){try{const v=localStorage.getItem(k);if(v!==null)state[k]=JSON.parse(v)}catch(e){}}if(khKeys().length)state.khoroch=khState();return state}
 function applyCloudState(state){CLOUD_KEYS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(state||{},k))localStorage.setItem(k,JSON.stringify(state[k]));else localStorage.removeItem(k)});khApply(state||{});}
@@ -353,7 +355,38 @@ function toTopics(rows){
   return list;
 }
 const label=x=>x.all?'All':x.s||x.t;
-const mains=()=>[...new Set(topics.map(x=>x.t))];
+// main topic এর নিজের সাজানো ক্রম; নতুন topic থাকলে শেষে বসে
+const mains=()=>{const order=read('flashcard-order',[]),at=t=>{const i=order.indexOf(t);return i<0?order.length:i};return [...new Set(topics.map(x=>x.t))].sort((a,b)=>at(a)-at(b))};
+// main topic বোতাম চেপে ধরে টেনে সরানো (phone: ধরে রাখুন, computer: টানুন)
+let dragging=false;
+addEventListener('touchmove',e=>{if(dragging)e.preventDefault()},{passive:false});
+function dragTopic(b,name){
+  b.dataset.name=name;
+  b.oncontextmenu=e=>e.preventDefault();
+  b.onpointerdown=e=>{
+    if(e.button!==0||dragging)return;
+    const id=e.pointerId,x=e.clientX,y=e.clientY,mouse=e.pointerType==='mouse';
+    const start=()=>{dragging=true;b.classList.add('dragging');if(navigator.vibrate)navigator.vibrate(30)};
+    const timer=mouse?null:setTimeout(start,400);
+    const move=ev=>{
+      if(ev.pointerId!==id)return;
+      const far=Math.hypot(ev.clientX-x,ev.clientY-y)>8;
+      if(!dragging){if(far){if(mouse)start();else end()}if(!dragging)return}
+      const under=document.elementFromPoint(ev.clientX,ev.clientY),to=under&&under.closest('#topics button');
+      if(!to||to===b)return;
+      const all=[...$('topics').querySelectorAll('button')];
+      to[all.indexOf(b)<all.indexOf(to)?'after':'before'](b);
+    };
+    const end=ev=>{
+      if(ev&&ev.pointerId!==id)return;
+      clearTimeout(timer);removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
+      if(!dragging)return;
+      write('flashcard-order',[...$('topics').querySelectorAll('button')].map(n=>n.dataset.name));
+      setTimeout(()=>{dragging=false;render()},0);
+    };
+    addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
+  };
+}
 // ---- Today's প্ল্যান: main topic এর মোট আর বাকি থেকে হিসাব ----
 const isoDay=(n=0)=>{const d=new Date(),x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12),two=v=>String(v).padStart(2,'0');return `${x.getFullYear()}-${two(x.getMonth()+1)}-${two(x.getDate())}`};
 const bdDate=d=>d.split('-').reverse().join('/');
@@ -448,7 +481,8 @@ function render(){
     b.querySelector('.top span').textContent=name;
     const on=!!now&&now.t===name;
     b.setAttribute('aria-pressed',on);
-    b.onclick=()=>pick(on?cur:topics.findIndex(x=>x.t===name));
+    b.onclick=()=>{if(!dragging)pick(on?cur:topics.findIndex(x=>x.t===name))};
+    dragTopic(b,name);
     $('topics').appendChild(b);
   });
   const bar=$('subs'),fix=$('subfix');bar.innerHTML='';fix.innerHTML='';
