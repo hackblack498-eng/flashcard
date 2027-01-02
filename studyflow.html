@@ -642,7 +642,16 @@ html[data-theme="dark"] img,html[data-theme="dark"] video,html[data-theme="dark"
 .save-btn.ok{border-color:#26966b!important;color:#26966b!important;background:#e8f7f0!important}
 .save-btn.warn{border-color:#c77d00!important;color:#c77d00!important;background:#fff6e5!important}
 </style>
-<style>:root{--bg:#f9f5ea!important;--card:#fdfbf4!important;--line:#e9e1cc!important;--soft:#f9f5ea!important}body,.main{background:var(--bg)!important}.top,.top .topr,.top .agebox{background:var(--card)!important;border-color:var(--line)!important}</style></head>
+<style>:root{--bg:#f9f5ea!important;--card:#fdfbf4!important;--line:#e9e1cc!important;--soft:#f9f5ea!important}body,.main{background:var(--bg)!important}.top,.top .topr,.top .agebox{background:var(--card)!important;border-color:var(--line)!important}</style><style id="sf-mobile-top">
+/* mobile: উপরে date/button box + age box, নিচের আলাদা লাইনে সব workspace button */
+@media(max-width:850px){
+.top{display:flex!important;flex-wrap:wrap!important;align-items:center!important;row-gap:6px!important}
+.top .topr{order:1;flex:0 0 auto}
+.top .agebox{order:2;flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:200px;margin-left:auto!important}
+.top .nav{order:3;flex:0 0 100%!important;width:100%!important;min-width:0!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+.top .nav button{min-height:36px}
+}
+</style></head>
 <body>
 <div class="layout">
 

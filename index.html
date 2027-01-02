@@ -111,7 +111,9 @@ dialog .dhead .x{flex:none;width:42px;height:42px;padding:0;border-radius:50%;fo
 .reds{font-weight:700}
 #floatwin #float .range .warn{min-width:58px;padding:6px 8px}
 #float .range:has(.ques){display:block;white-space:normal}
-#subbar{position:sticky;z-index:4;display:flex;align-items:center;gap:8px;background:var(--bg);margin:0 -10px 12px;padding:8px 10px}
+#stickbar{position:sticky;z-index:4;background:var(--bg);margin:0 -10px 12px;padding:0 10px}
+#stickbar .tools{margin:0;padding:4px 8px}
+#subbar{display:flex;align-items:center;gap:8px;padding:8px 0}
 #subfix{flex:none;display:flex;gap:6px;padding-right:8px;border-right:2px solid var(--line)}
 #subfix button{white-space:nowrap;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:7px 12px}
 #subfix button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--card)}
@@ -241,8 +243,8 @@ document.addEventListener('click',function(e){if(e.target.closest('#logout,#logi
 <header><div class="title"><h1 id="title">Flashcard</h1><span id="sub"></span></div><div id="todaybox" hidden></div><button id="home" aria-label="একদম উপরে যান">🏠</button><button id="help" aria-label="Help: পড়ার নোট">?</button><button id="quizbtn" aria-label="Quiz">📝</button><button id="refresh" aria-label="Refresh" title="Refresh">↻</button></header>
 <p id="msg" aria-live="polite"></p>
 <div class="box"><div id="topics"></div></div>
-<div id="subbar"><div id="subfix"></div><div id="subs"></div></div>
-<div class="box tools"><span id="score" aria-live="polite"></span><button id="only" aria-pressed="false" aria-label="শুধু লাল গুলো">❌</button><button id="reset" aria-label="নতুন করে শুরু">🔄</button><button id="planbtn" aria-label="পড়ার প্ল্যান" hidden>✏️</button></div>
+<div id="stickbar"><div id="subbar"><div id="subfix"></div><div id="subs"></div></div>
+<div class="box tools"><span id="score" aria-live="polite"></span><button id="only" aria-pressed="false" aria-label="শুধু লাল গুলো">❌</button><button id="reset" aria-label="নতুন করে শুরু">🔄</button><button id="planbtn" aria-label="পড়ার প্ল্যান" hidden>✏️</button></div></div>
 <div id="list"></div>
 </main>
 <dialog id="quizwin"><div class="dhead"><span>📝 Quiz</span><button id="qclose" class="x" aria-label="বন্ধ করুন">✕</button></div><div id="quiz"></div></dialog>
@@ -458,10 +460,10 @@ function render(){
 // sub topic বদলালেও উপরের topic row freeze থাকলে freeze-ই থাকবে (click ও swipe)
 function goSub(i){
   const y=scrollY;cur=i;write('flashcard-topic',i);$('list').style.minHeight=innerHeight+'px';render();
-  const sub=$('subbar'),top=$('list').getBoundingClientRect().top+scrollY-(parseFloat(getComputedStyle(sub).top)||0)-sub.offsetHeight-12;
+  const sub=$('stickbar'),top=$('list').getBoundingClientRect().top+scrollY-(parseFloat(getComputedStyle(sub).top)||0)-sub.offsetHeight-12;
   scrollTo({top:Math.min(y,Math.max(0,top)),behavior:'instant'});
 }
-function stick(){$('subbar').style.top=`calc(${document.querySelector('header').offsetHeight}px + env(safe-area-inset-top,0px))`}
+function stick(){$('stickbar').style.top=`calc(${document.querySelector('header').offsetHeight}px + env(safe-area-inset-top,0px))`}
 function showAll(pick){
   const now=topics[cur],grid=$('sgrid');grid.innerHTML='';
   $('stitle').textContent=now.t;
@@ -741,10 +743,17 @@ function showNote(editing){
   $('note').textContent=notes[noteKey]||'এখনো কোনো নোট নেই। Edit চেপে summary বা explanation লিখুন।';
 }
 $('help').onclick=()=>{
-  const now=topics[cur];noteKey=now?keyOf(now):'general';
-  $('htitle').textContent=now?label(now):'নোট';
+  const now=topics[cur];noteKey=now?'topic:'+now.t:'general';
+  if(now)mergeOldNotes(now.t);
+  $('htitle').textContent=now?now.t:'নোট';
   showNote(false);$('helpwin').showModal();
 };
+// আগে sub topic এ save করা নোট main topic এর নোটে আনা (পুরোনোটা মোছা হয় না)
+function mergeOldNotes(t){
+  if(notes[noteKey]!==undefined)return;
+  const old=Object.keys(notes).filter(k=>k.startsWith(t+'|')&&notes[k]);
+  if(old.length)notes[noteKey]=old.map(k=>{const s=k.slice(t.length+1);return (s?'【'+s+'】\n':'')+notes[k]}).join('\n\n');
+}
 function saveNote(){
   if($('edit').hidden)return true;
   notes[noteKey]=$('edit').value;
